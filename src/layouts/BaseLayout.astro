@@ -1,0 +1,31 @@
+---
+export interface Props {
+  title?: string;
+}
+
+const { title = 'Website Builder' } = Astro.props;
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="generator" content={Astro.generator} />
+    <title>{title}</title>
+    <link href="/src/styles/globals.css" rel="stylesheet" />
+    
+    <!-- Google Fonts Preconnect -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    
+    <!-- Default Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Roboto:wght@300;400;500;700&family=Open+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+  </head>
+  <body class="min-h-screen bg-background font-sans antialiased">
+    <slot />
+    
+    <!-- Preline JS -->
+    <script is:inline src="https://cdn.jsdelivr.net/npm/preline@3.2.3/dist/preline.js"></script>
+  </body>
+</html>
