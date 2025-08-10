@@ -1,16 +1,198 @@
 ---
-
+import BaseLayout from '@layouts/BaseLayout.astro';
+import PPCCampaignSetup from '@components/builder/PPCCampaignSetup.vue';
+import ImageAndReviews from '@components/marketing/hero/ui/ImageAndReviews.astro';
+import TextOnImage from '@components/marketing/hero/ui/TextOnImage.astro';
+import DarkAndColorClientSection from '@components/marketing/hero/ui/DarkAndColorClientSection.astro';
+import CenterAccordion from '@components/marketing/Faqs/ui/CenterAccordion.astro';
+import CenterAligned from '@components/marketing/Cards/ui/CenterAligned.astro';
 ---
 
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
-</html>
+<BaseLayout title="PPC Landing Page Builder - AI-Powered Campaign Pages">
+  <div class="min-h-screen bg-gray-50">
+    <!-- Header -->
+    <header class="bg-white shadow-sm border-b">
+      <div class="max-w-7xl mx-auto px-4 py-6">
+        <div class="flex justify-between items-center">
+          <div>
+            <h1 class="text-3xl font-bold text-gray-900">PPC Landing Page Builder</h1>
+            <p class="text-gray-600 mt-1">AI-powered pages that match your ad scent and maximize conversions</p>
+          </div>
+          <div class="flex space-x-4">
+            <button class="px-4 py-2 text-gray-600 hover:text-gray-900 flex items-center space-x-2">
+              <span>📊</span>
+              <span>Analytics</span>
+            </button>
+            <button class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 flex items-center space-x-2">
+              <span>🚀</span>
+              <span>New Campaign</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="max-w-7xl mx-auto px-4 py-8">
+      <!-- PPC Campaign Setup Component -->
+      <PPCCampaignSetup client:load />
+
+      <!-- Landing Page Preview -->
+      <div id="landing-preview" class="hidden mt-8 space-y-8">
+        <div class="bg-white rounded-lg shadow">
+          <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
+            <h3 class="text-lg font-semibold">🎨 Landing Page Preview</h3>
+            <div class="flex space-x-3">
+              <button id="editMode" class="px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700">
+                ✏️ Edit Mode
+              </button>
+              <button id="publishPage" class="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700">
+                🚀 Publish
+              </button>
+            </div>
+          </div>
+          
+          <div id="preview-container" class="overflow-hidden">
+            <!-- Components will be dynamically added here -->
+            <div id="component-image-reviews" class="hidden">
+              <ImageAndReviews 
+                title="Get 50% Off Premium Software"
+                highlightText="Limited Time"
+                description="Boost your productivity with premium tools designed for small businesses. Save time, increase efficiency, and grow your business today."
+                primaryButtonText="Claim 50% Discount"
+                secondaryButtonText="Learn More"
+              />
+            </div>
+            
+            <div id="component-text-on-image" class="hidden">
+              <TextOnImage 
+                title="Transform Your Business Today"
+              />
+            </div>
+            
+            <div id="component-dark-color-client" class="hidden">
+              <DarkAndColorClientSection />
+            </div>
+            
+            <div id="component-center-accordion" class="hidden">
+              <CenterAccordion 
+                title="Frequently Asked Questions"
+                subtitle="Everything you need to know about our software"
+              />
+            </div>
+            
+            <div id="component-center-aligned" class="hidden">
+              <CenterAligned 
+                title="Why Choose Our Software"
+                subtitle="Trusted by thousands of small businesses worldwide"
+                cards={[
+                  { title: "Easy Setup", description: "Get started in minutes, not hours", icon: "responsive" },
+                  { title: "24/7 Support", description: "Expert help whenever you need it", icon: "support" },
+                  { title: "Secure & Reliable", description: "Bank-level security for your data", icon: "customizable" },
+                  { title: "Money-Back Guarantee", description: "30-day risk-free trial", icon: "documentation" }
+                ]}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script is:inline>
+    // PPC Landing Page Builder - Client-side interactions
+    document.addEventListener('DOMContentLoaded', function() {
+      // Listen for preview generation from Vue component
+      document.addEventListener('generate-preview', function(event) {
+        const data = event.detail;
+        generateLandingPagePreview(data);
+      });
+
+      // Edit mode toggle
+      const editModeBtn = document.getElementById('editMode');
+      if (editModeBtn) {
+        editModeBtn.addEventListener('click', function() {
+          // Toggle edit mode UI (future enhancement)
+          console.log('Edit mode toggled');
+        });
+      }
+
+      // Publish page
+      const publishBtn = document.getElementById('publishPage');
+      if (publishBtn) {
+        publishBtn.addEventListener('click', function() {
+          // Handle page publishing (future enhancement)
+          console.log('Publishing page...');
+        });
+      }
+
+      function generateLandingPagePreview(data) {
+        // Show the preview section
+        const previewSection = document.getElementById('landing-preview');
+        if (previewSection) {
+          previewSection.classList.remove('hidden');
+          
+          // Scroll to preview
+          previewSection.scrollIntoView({ 
+            behavior: 'smooth', 
+            block: 'start' 
+          });
+        }
+
+        // Show selected components based on AI recommendations
+        const allComponents = [
+          'component-image-reviews',
+          'component-text-on-image', 
+          'component-dark-color-client',
+          'component-center-accordion',
+          'component-center-aligned'
+        ];
+
+        // Hide all components first
+        allComponents.forEach(componentId => {
+          const component = document.getElementById(componentId);
+          if (component) {
+            component.classList.add('hidden');
+          }
+        });
+
+        // Show components based on recommendations
+        if (data.components && data.components.length > 0) {
+          data.components.forEach(component => {
+            let componentId = '';
+            // Map component IDs to actual component elements
+            switch(component.id) {
+              case 'hero-conversion':
+                componentId = 'component-image-reviews';
+                break;
+              case 'social-proof':
+                componentId = 'component-center-aligned';
+                break;
+              case 'benefits-list':
+                componentId = 'component-center-aligned';
+                break;
+              case 'urgency-cta':
+                componentId = 'component-image-reviews';
+                break;
+            }
+
+            if (componentId) {
+              const componentElement = document.getElementById(componentId);
+              if (componentElement) {
+                componentElement.classList.remove('hidden');
+              }
+            }
+          });
+        } else {
+          // Default: show hero component
+          const heroComponent = document.getElementById('component-image-reviews');
+          if (heroComponent) {
+            heroComponent.classList.remove('hidden');
+          }
+        }
+      }
+
+      // Global function for Vue component to call
+      window.generatePreview = generateLandingPagePreview;
+    });
+  </script>
+</BaseLayout>
