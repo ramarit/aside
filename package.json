@@ -22,6 +22,7 @@
     "preline": "^3.2.3",
     "tailwind-merge": "^3.3.1",
     "tailwindcss-animate": "^1.0.7",
+    "tw-colors": "^3.3.2",
     "vue": "^3.5.18"
   },
   "devDependencies": {

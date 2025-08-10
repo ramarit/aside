@@ -6,24 +6,63 @@ import TextOnImage from '@components/marketing/hero/ui/TextOnImage.astro';
 import DarkAndColorClientSection from '@components/marketing/hero/ui/DarkAndColorClientSection.astro';
 import CenterAccordion from '@components/marketing/Faqs/ui/CenterAccordion.astro';
 import CenterAligned from '@components/marketing/Cards/ui/CenterAligned.astro';
+
+// Theme configurations with professional color palettes
+const themes = [
+  { 
+    id: 'modern', 
+    name: 'Modern Blue',
+    description: 'Clean and professional'
+  },
+  { 
+    id: 'emerald', 
+    name: 'Emerald',
+    description: 'Fresh and natural'
+  },
+  { 
+    id: 'purple', 
+    name: 'Purple Haze',
+    description: 'Creative and bold'
+  },
+  { 
+    id: 'sunset', 
+    name: 'Sunset',
+    description: 'Warm and inviting'
+  },
+  { 
+    id: 'midnight', 
+    name: 'Midnight',
+    description: 'Dark and sophisticated'
+  },
+  { 
+    id: 'rose', 
+    name: 'Rose Gold',
+    description: 'Elegant and soft'
+  }
+];
+
+// Get theme from URL params
+const url = new URL(Astro.request.url);
+const urlTheme = url.searchParams.get('theme');
+const defaultTheme = urlTheme && themes.find(t => t.id === urlTheme) ? urlTheme : 'modern';
 ---
 
 <BaseLayout title="PPC Landing Page Builder - AI-Powered Campaign Pages">
-  <div class="min-h-screen bg-gray-50">
+  <div class={`min-h-screen bg-base-50 ${defaultTheme}`}>
     <!-- Header -->
-    <header class="bg-white shadow-sm border-b">
+    <header class="bg-base-white shadow-sm border-b border-base-200">
       <div class="max-w-7xl mx-auto px-4 py-6">
         <div class="flex justify-between items-center">
           <div>
-            <h1 class="text-3xl font-bold text-gray-900">PPC Landing Page Builder</h1>
-            <p class="text-gray-600 mt-1">AI-powered pages that match your ad scent and maximize conversions</p>
+            <h1 class="text-3xl font-bold text-base-900">Build with Aside</h1>
+            <p class="text-base-600 mt-1">AI-powered landing pages that match your ad scent and maximize conversions</p>
           </div>
           <div class="flex space-x-4">
-            <button class="px-4 py-2 text-gray-600 hover:text-gray-900 flex items-center space-x-2">
+            <button class="px-4 py-2 text-base-600 hover:text-base-900 flex items-center space-x-2 transition-colors">
               <span>📊</span>
               <span>Analytics</span>
             </button>
-            <button class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 flex items-center space-x-2">
+            <button class="px-4 py-2 bg-primary-600 text-white rounded-md hover:bg-primary-700 flex items-center space-x-2 transition-colors">
               <span>🚀</span>
               <span>New Campaign</span>
             </button>
@@ -33,19 +72,114 @@ import CenterAligned from '@components/marketing/Cards/ui/CenterAligned.astro';
     </header>
 
     <div class="max-w-7xl mx-auto px-4 py-8">
+      <!-- Theme Selector Section -->
+      <div class="bg-base-white rounded-lg shadow-lg border border-base-200 mb-6">
+        <div class="px-6 py-4 border-b border-base-200 bg-gradient-to-r from-primary-50 to-secondary-50">
+          <h2 class="text-lg font-semibold flex items-center space-x-2 text-base-900">
+            <span>Theme Selector</span>
+          </h2>
+        </div>
+        <div class="p-6">
+          <div class="space-y-6">
+            <!-- Auto-detected theme display -->
+            <div id="theme-detection-status" class="p-4 bg-primary-50 border border-primary-200 rounded-lg">
+              <p class="text-sm text-primary-900">
+                <span class="font-semibold">Active Theme:</span> 
+                <span id="current-theme-name" class="ml-2 px-2 py-1 bg-primary-100 rounded">{themes.find(t => t.id === defaultTheme)?.name || 'Modern Blue'}</span>
+              </p>
+              {urlTheme && (
+                <p class="text-xs text-primary-600 mt-1">
+                  ✓ Theme auto-detected from URL
+                </p>
+              )}
+            </div>
+
+            <!-- Theme Grid Selector -->
+            <div>
+              <label class="block text-sm font-medium text-base-700 mb-4">
+                Choose Your Theme
+              </label>
+              <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                {themes.map(theme => (
+                  <button 
+                    class={`theme-card group relative p-4 rounded-xl border-2 transition-all hover:shadow-lg ${theme.id === defaultTheme ? 'ring-2 ring-primary-500 border-primary-500' : 'border-base-200 hover:border-primary-300'}`}
+                    data-theme-id={theme.id}
+                    data-theme-name={theme.name}
+                  >
+                    {/* Theme preview colors */}
+                    <div class={`${theme.id} mb-3`}>
+                      <div class="flex space-x-1">
+                        <div class="w-8 h-8 rounded bg-primary-500"></div>
+                        <div class="w-8 h-8 rounded bg-secondary-500"></div>
+                        <div class="w-8 h-8 rounded bg-accent-500"></div>
+                        <div class="w-8 h-8 rounded bg-base-300"></div>
+                      </div>
+                    </div>
+                    
+                    {/* Theme info */}
+                    <div class="text-left">
+                      <h3 class="font-semibold text-base-900 group-hover:text-primary-600 transition-colors">
+                        {theme.name}
+                      </h3>
+                      <p class="text-xs text-base-500 mt-1">
+                        {theme.description}
+                      </p>
+                    </div>
+                    
+                    {/* Selected indicator */}
+                    {theme.id === defaultTheme && (
+                      <div class="absolute top-2 right-2">
+                        <span class="text-primary-500">✓</span>
+                      </div>
+                    )}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <!-- URL Input for theme extraction -->
+            <div class="pt-4 border-t border-base-200">
+              <label for="url-extractor" class="block text-sm font-medium text-base-700 mb-2">
+                Extract Theme from URL
+              </label>
+              <div class="flex space-x-2">
+                <input 
+                  type="url" 
+                  id="url-extractor" 
+                  placeholder="https://example.com/landing-page"
+                  class="flex-1 px-4 py-2 border border-base-300 rounded-md focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                />
+                <button 
+                  id="extract-theme-btn" 
+                  class="px-6 py-2 bg-secondary-600 text-white rounded-md hover:bg-secondary-700 transition-colors"
+                >
+                  Extract
+                </button>
+              </div>
+              <p class="text-xs text-base-500 mt-2">
+                We'll analyze the URL and suggest a matching theme
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- PPC Campaign Setup Component -->
       <PPCCampaignSetup client:load />
 
       <!-- Landing Page Preview -->
       <div id="landing-preview" class="hidden mt-8 space-y-8">
-        <div class="bg-white rounded-lg shadow">
-          <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
-            <h3 class="text-lg font-semibold">🎨 Landing Page Preview</h3>
-            <div class="flex space-x-3">
-              <button id="editMode" class="px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700">
+        <div class="bg-base-white rounded-lg shadow-lg border border-base-200">
+          <div class="px-6 py-4 border-b border-base-200 flex justify-between items-center">
+            <h3 class="text-lg font-semibold text-base-900">🎨 Landing Page Preview</h3>
+            <div class="flex items-center space-x-3">
+              <span class="text-sm text-base-500">
+                Theme: <span id="preview-theme-name" class="font-semibold text-primary-600">{themes.find(t => t.id === defaultTheme)?.name}</span>
+              </span>
+              <button id="editMode" class="px-4 py-2 bg-base-600 text-white rounded-md hover:bg-base-700 transition-colors">
                 ✏️ Edit Mode
               </button>
-              <button id="publishPage" class="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700">
+              <button id="publishPage" class="px-4 py-2 bg-success-600 text-white rounded-md hover:bg-success-700 transition-colors">
                 🚀 Publish
               </button>
             </div>
@@ -98,47 +232,228 @@ import CenterAligned from '@components/marketing/Cards/ui/CenterAligned.astro';
     </div>
   </div>
 
-  <script is:inline>
-    // PPC Landing Page Builder - Client-side interactions
+  <script is:inline define:vars={{ themes }}>
+    // Theme management system
+    class ThemeManager {
+      constructor() {
+        this.themes = themes;
+        this.currentTheme = this.detectInitialTheme();
+        this.init();
+      }
+
+      detectInitialTheme() {
+        // Check URL params first
+        const urlParams = new URLSearchParams(window.location.search);
+        const urlTheme = urlParams.get('theme');
+        
+        if (urlTheme && this.themes.find(t => t.id === urlTheme)) {
+          console.log('Theme detected from URL:', urlTheme);
+          return urlTheme;
+        }
+
+        // Check localStorage for previously selected theme
+        const savedTheme = localStorage.getItem('ppc-builder-theme');
+        if (savedTheme && this.themes.find(t => t.id === savedTheme)) {
+          console.log('Theme loaded from localStorage:', savedTheme);
+          return savedTheme;
+        }
+
+        // Try to extract theme from referrer
+        const referrer = document.referrer;
+        if (referrer) {
+          const themeFromReferrer = this.extractThemeFromUrl(referrer);
+          if (themeFromReferrer) {
+            console.log('Theme extracted from referrer:', themeFromReferrer);
+            return themeFromReferrer;
+          }
+        }
+
+        return 'modern';
+      }
+
+      extractThemeFromUrl(url) {
+        // Analyze URL for theme hints
+        const patterns = {
+          'emerald': /eco|green|natural|organic|environment|sustainable/i,
+          'purple': /creative|design|agency|studio|artistic|innovative/i,
+          'sunset': /warm|summer|travel|vacation|hospitality|restaurant/i,
+          'midnight': /tech|cyber|security|professional|corporate|finance/i,
+          'rose': /beauty|fashion|wedding|boutique|luxury|elegant/i,
+          'modern': /business|saas|software|startup|app|service/i
+        };
+
+        // Check domain and path
+        try {
+          const urlObj = new URL(url);
+          const fullText = urlObj.hostname + urlObj.pathname;
+          
+          for (const [themeId, pattern] of Object.entries(patterns)) {
+            if (pattern.test(fullText)) {
+              return themeId;
+            }
+          }
+        } catch (e) {
+          console.error('Invalid URL for theme extraction:', e);
+        }
+
+        return null;
+      }
+
+      setTheme(themeId) {
+        const theme = this.themes.find(t => t.id === themeId);
+        if (!theme) return;
+
+        this.currentTheme = themeId;
+        
+        // Remove all theme classes and add the new one
+        const root = document.querySelector('[class*="min-h-screen"]');
+        if (root) {
+          this.themes.forEach(t => root.classList.remove(t.id));
+          root.classList.add(themeId);
+        }
+        
+        // Save to localStorage
+        localStorage.setItem('ppc-builder-theme', themeId);
+        
+        // Update URL without page reload
+        const url = new URL(window.location);
+        url.searchParams.set('theme', themeId);
+        window.history.replaceState({}, '', url);
+
+        // Update UI elements
+        this.updateThemeDisplay(theme);
+
+        // Dispatch custom event
+        document.dispatchEvent(new CustomEvent('theme-changed', { 
+          detail: { theme: theme } 
+        }));
+
+        console.log('Theme applied:', theme.name);
+      }
+
+      updateThemeDisplay(theme) {
+        // Update current theme display
+        const currentThemeName = document.getElementById('current-theme-name');
+        if (currentThemeName) {
+          currentThemeName.textContent = theme.name;
+        }
+
+        // Update preview theme name
+        const previewThemeName = document.getElementById('preview-theme-name');
+        if (previewThemeName) {
+          previewThemeName.textContent = theme.name;
+        }
+
+        // Update theme cards selection state
+        document.querySelectorAll('.theme-card').forEach(card => {
+          if (card.dataset.themeId === theme.id) {
+            card.classList.add('ring-2', 'ring-primary-500', 'border-primary-500');
+            card.classList.remove('border-base-200', 'hover:border-primary-300');
+            
+            // Add checkmark
+            let checkmark = card.querySelector('.absolute');
+            if (!checkmark) {
+              checkmark = document.createElement('div');
+              checkmark.className = 'absolute top-2 right-2';
+              checkmark.innerHTML = '<span class="text-primary-500">✓</span>';
+              card.appendChild(checkmark);
+            }
+          } else {
+            card.classList.remove('ring-2', 'ring-primary-500', 'border-primary-500');
+            card.classList.add('border-base-200', 'hover:border-primary-300');
+            
+            // Remove checkmark
+            const checkmark = card.querySelector('.absolute');
+            if (checkmark) checkmark.remove();
+          }
+        });
+      }
+
+      init() {
+        // Set initial theme
+        this.setTheme(this.currentTheme);
+
+        // Bind event listeners
+        this.bindEvents();
+      }
+
+      bindEvents() {
+        // Theme cards
+        document.querySelectorAll('.theme-card').forEach(card => {
+          card.addEventListener('click', () => {
+            this.setTheme(card.dataset.themeId);
+          });
+        });
+
+        // URL extraction
+        const extractBtn = document.getElementById('extract-theme-btn');
+        if (extractBtn) {
+          extractBtn.addEventListener('click', () => {
+            const urlInput = document.getElementById('url-extractor');
+            if (urlInput && urlInput.value) {
+              const extractedTheme = this.extractThemeFromUrl(urlInput.value);
+              if (extractedTheme) {
+                this.setTheme(extractedTheme);
+                // Show success feedback
+                urlInput.classList.add('ring-2', 'ring-green-500');
+                setTimeout(() => {
+                  urlInput.classList.remove('ring-2', 'ring-green-500');
+                }, 2000);
+              } else {
+                // Show error feedback
+                urlInput.classList.add('ring-2', 'ring-red-500');
+                setTimeout(() => {
+                  urlInput.classList.remove('ring-2', 'ring-red-500');
+                }, 2000);
+              }
+            }
+          });
+        }
+
+        // Listen for theme changes from other sources
+        document.addEventListener('set-theme', (event) => {
+          if (event.detail && event.detail.themeId) {
+            this.setTheme(event.detail.themeId);
+          }
+        });
+      }
+    }
+
+    // Initialize theme manager when DOM is ready
     document.addEventListener('DOMContentLoaded', function() {
-      // Listen for preview generation from Vue component
+      // Initialize theme manager
+      window.themeManager = new ThemeManager();
+
+      // Original PPC Landing Page Builder code
       document.addEventListener('generate-preview', function(event) {
         const data = event.detail;
         generateLandingPagePreview(data);
       });
 
-      // Edit mode toggle
       const editModeBtn = document.getElementById('editMode');
       if (editModeBtn) {
         editModeBtn.addEventListener('click', function() {
-          // Toggle edit mode UI (future enhancement)
           console.log('Edit mode toggled');
         });
       }
 
-      // Publish page
       const publishBtn = document.getElementById('publishPage');
       if (publishBtn) {
         publishBtn.addEventListener('click', function() {
-          // Handle page publishing (future enhancement)
           console.log('Publishing page...');
         });
       }
 
       function generateLandingPagePreview(data) {
-        // Show the preview section
         const previewSection = document.getElementById('landing-preview');
         if (previewSection) {
           previewSection.classList.remove('hidden');
-          
-          // Scroll to preview
           previewSection.scrollIntoView({ 
             behavior: 'smooth', 
             block: 'start' 
           });
         }
 
-        // Show selected components based on AI recommendations
         const allComponents = [
           'component-image-reviews',
           'component-text-on-image', 
@@ -147,7 +462,6 @@ import CenterAligned from '@components/marketing/Cards/ui/CenterAligned.astro';
           'component-center-aligned'
         ];
 
-        // Hide all components first
         allComponents.forEach(componentId => {
           const component = document.getElementById(componentId);
           if (component) {
@@ -155,11 +469,9 @@ import CenterAligned from '@components/marketing/Cards/ui/CenterAligned.astro';
           }
         });
 
-        // Show components based on recommendations
         if (data.components && data.components.length > 0) {
           data.components.forEach(component => {
             let componentId = '';
-            // Map component IDs to actual component elements
             switch(component.id) {
               case 'hero-conversion':
                 componentId = 'component-image-reviews';
@@ -183,7 +495,6 @@ import CenterAligned from '@components/marketing/Cards/ui/CenterAligned.astro';
             }
           });
         } else {
-          // Default: show hero component
           const heroComponent = document.getElementById('component-image-reviews');
           if (heroComponent) {
             heroComponent.classList.remove('hidden');
@@ -191,7 +502,6 @@ import CenterAligned from '@components/marketing/Cards/ui/CenterAligned.astro';
         }
       }
 
-      // Global function for Vue component to call
       window.generatePreview = generateLandingPagePreview;
     });
   </script>
