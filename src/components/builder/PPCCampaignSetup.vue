@@ -369,6 +369,7 @@ export default {
       });
     },
 
+
     async scrapeBrandColors() {
       if (!this.brandWebsite) return;
       
@@ -419,6 +420,15 @@ export default {
           text: `🎨 Extracted ${this.brandColors.length} brand colors and fonts! ${fontMessage}. I suggest a "${this.suggestedTheme}" theme.`,
           timestamp: new Date()
         });
+        
+        // Dispatch event to notify the main page about extracted brand colors
+        document.dispatchEvent(new CustomEvent('brand-colors-extracted', {
+          detail: {
+            colors: this.brandColors,
+            fonts: this.selectedFonts,
+            suggestedTheme: this.suggestedTheme
+          }
+        }));
         
       } catch (error) {
         console.error('Color scraping error:', error);
