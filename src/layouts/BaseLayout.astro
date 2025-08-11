@@ -1,4 +1,5 @@
 ---
+// src/layouts/BaseLayout.astro
 export interface Props {
   title?: string;
 }
@@ -21,7 +22,63 @@ const { title = 'Website Builder' } = Astro.props;
     
     <!-- Default Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Roboto:wght@300;400;500;700&family=Open+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
-     <script is:inline src="/src/scripts/theme-init.js"></script>
+    
+    <!-- Theme initialization inline to prevent FOUC -->
+    <script is:inline>
+      // Inline theme init - runs immediately to prevent flash
+      (function() {
+        const defaultVars = {
+          '--primary': '217 91% 60%',
+          '--primary-foreground': '0 0% 100%',
+          '--secondary': '215 20.2% 65.1%',
+          '--secondary-foreground': '0 0% 100%',
+          '--accent': '217 91% 60%',
+          '--accent-foreground': '0 0% 100%',
+          '--background': '0 0% 100%',
+          '--foreground': '224 71% 4%',
+          '--card': '0 0% 100%',
+          '--card-foreground': '224 71% 4%',
+          '--popover': '0 0% 100%',
+          '--popover-foreground': '224 71% 4%',
+          '--muted': '220 14.3% 95.9%',
+          '--muted-foreground': '220 8.9% 46.1%',
+          '--destructive': '0 84.2% 60.2%',
+          '--destructive-foreground': '0 0% 100%',
+          '--border': '220 13% 91%',
+          '--input': '220 13% 91%',
+          '--ring': '217 91% 60%',
+          '--radius': '0.5rem'
+        };
+
+        // Check for saved theme
+        const customTheme = localStorage.getItem('custom-theme');
+        const savedTheme = localStorage.getItem('selected-theme');
+        
+        if (customTheme) {
+          try {
+            const colors = JSON.parse(customTheme);
+            Object.entries(colors).forEach(([key, value]) => {
+              document.documentElement.style.setProperty(key, value);
+            });
+          } catch (e) {
+            // Apply defaults if custom theme is corrupted
+            Object.entries(defaultVars).forEach(([key, value]) => {
+              document.documentElement.style.setProperty(key, value);
+            });
+          }
+        } else {
+          // Apply default theme
+          Object.entries(defaultVars).forEach(([key, value]) => {
+            document.documentElement.style.setProperty(key, value);
+          });
+        }
+        
+        // Add theme class if saved
+        if (savedTheme) {
+          document.documentElement.classList.add(savedTheme);
+        }
+      })();
+    </script>
   </head>
   <body class="min-h-screen bg-background font-sans antialiased">
     <slot />
