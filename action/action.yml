@@ -59,7 +59,7 @@ runs:
   using: composite
   steps:
     - name: Set up Node
-      uses: actions/setup-node@v4
+      uses: actions/setup-node@v7
       with:
         node-version: "22"
 
@@ -134,7 +134,7 @@ runs:
 
     - name: Comment on pull request
       if: ${{ inputs.comment == 'true' && steps.diff.outcome == 'success' && github.event_name == 'pull_request' }}
-      uses: actions/github-script@v7
+      uses: actions/github-script@v9
       env:
         COMMENT_FILE: ${{ runner.temp }}/aside-comment.md
       with:
