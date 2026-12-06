@@ -19,6 +19,7 @@ import {
 } from "./parsers/resolve.js";
 import { syncRepository, type SyncResult } from "./sync.js";
 import { pathExists, readTextFile, relativePosix, writeFileAtomic } from "./util/fs.js";
+import { resolveInside } from "./util/paths.js";
 import type { Logger } from "./util/logger.js";
 import { silentLogger } from "./util/logger.js";
 
@@ -51,7 +52,7 @@ export async function initRepository(options: InitOptions = {}): Promise<InitRes
   const logger = options.logger ?? silentLogger;
   const rootDir = options.rootDir ?? process.cwd();
   const configPath = options.configPath ?? "aside.config.json";
-  const configPathAbsolute = join(rootDir, configPath);
+  const configPathAbsolute = resolveInside(rootDir, configPath, "Config path");
   const configExists = await pathExists(configPathAbsolute);
 
   let loadedConfig: LoadedConfig | undefined;

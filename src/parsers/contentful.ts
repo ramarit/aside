@@ -1,4 +1,3 @@
-import { readFile } from "node:fs/promises";
 import {
   Node,
   SyntaxKind,
@@ -13,7 +12,7 @@ import {
   type ForeignKeyDef,
   type TableDef,
 } from "../ir/types.js";
-import { relativePosix } from "../util/fs.js";
+import { readTextFileCapped, relativePosix } from "../util/fs.js";
 import type { Logger } from "../util/logger.js";
 import { silentLogger } from "../util/logger.js";
 import { stripOuterQuotes } from "../util/strings.js";
@@ -94,7 +93,12 @@ export async function parseContentful(options: ContentfulParseOptions): Promise<
     .sort();
 
   for (const file of jsonFiles) {
-    const raw = JSON.parse(await readFile(file, "utf8")) as unknown;
+    const text = await readTextFileCapped(file, 20 * 1024 * 1024);
+    if (!text) {
+      logger.warn(`Skipping oversized or unreadable Contentful export ${relativePosix(options.rootDir, file)}.`);
+      continue;
+    }
+    const raw = JSON.parse(text) as unknown;
     const sourceFile = relativePosix(options.rootDir, file);
     const items = extractContentTypeItems(raw);
     applyContentTypeItems(items, state, sourceFile, undefined, logger);
@@ -239,7 +243,7 @@ async function parseContentfulMigrations(
   state: ContentfulState,
   logger: Logger,
 ): Promise<void> {
-  const project = await loadTsProject(files);
+  const project = await loadTsProject(files, rootDir);
   const sourceFiles = project
     .getSourceFiles()
     .sort((a, b) => a.getFilePath().localeCompare(b.getFilePath()));

@@ -80,7 +80,7 @@ interface CallChain {
 
 export async function parseDrizzle(options: DrizzleParseOptions): Promise<ParserResult> {
   const logger = options.logger ?? silentLogger;
-  const project = await loadTsProject(options.files);
+  const project = await loadTsProject(options.files, options.rootDir);
   const enumMap = new Map<string, DrizzleEnumInfo>();
   const enums: EnumDef[] = [];
 

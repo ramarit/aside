@@ -11,7 +11,15 @@ pnpm typecheck
 pnpm build
 ```
 
-Requires Node 20+ and pnpm.
+Requires Node 22+ and pnpm.
+
+### Third-party CI runners
+
+The CI workflow uses `runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}`. After installing a runner provider's GitHub App, set the repository variable `CI_RUNNER` to its runner label (for example `blacksmith-4vcpu-ubuntu-2404`, `depot-ubuntu-24.04-4`, `runs-on=ubuntu-24.04`, or `buildjet-4vcpu-ubuntu-2204`). No workflow changes are needed.
+
+The composite GitHub Action also runs on any Linux or macOS runner; callers choose the runner in their own workflow.
+
+Testing strategy and fixtures are documented in [`TESTING.md`](TESTING.md).
 
 ## Project layout
 

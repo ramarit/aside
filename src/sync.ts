@@ -1,4 +1,3 @@
-import { resolve } from "node:path";
 import { type AsideConfig, type LoadedConfig, loadConfig } from "./config.js";
 import { classifyIrPii, propagateLineagePii } from "./enrich/pii.js";
 import { enrichCodeReferences } from "./enrich/code-refs.js";
@@ -11,6 +10,7 @@ import { syncDbtDescriptions, type DbtDescriptionSyncResult } from "./dbt/schema
 import type { SchemaIR } from "./ir/types.js";
 import { getHeadSha } from "./util/git.js";
 import { pathExists, readJsonFile, writeFileAtomic } from "./util/fs.js";
+import { assertRealFileInside, assertRealPathInside, resolveInside } from "./util/paths.js";
 import type { Logger } from "./util/logger.js";
 import { silentLogger } from "./util/logger.js";
 import { stableStringify } from "./util/strings.js";
@@ -57,6 +57,8 @@ export async function syncRepository(options: SyncOptions = {}): Promise<SyncRes
     logger,
   });
   const { rootDir, config } = loadedConfig;
+  const markdownPath = resolveInside(rootDir, config.output.markdown, "output.markdown");
+  const jsonPath = resolveInside(rootDir, config.output.json, "output.json");
 
   const commitSha = await getHeadSha(rootDir);
   const ir = await parseSchema({
@@ -86,14 +88,15 @@ export async function syncRepository(options: SyncOptions = {}): Promise<SyncRes
     : undefined;
 
   const markdown = renderSchemaMarkdown(ir);
-  const markdownPath = resolve(rootDir, config.output.markdown);
-  const jsonPath = resolve(rootDir, config.output.json);
 
   let json = "";
   if (options.write !== false) {
+    await assertRealFileInside(rootDir, jsonPath);
     const existing = await readJsonFile<SchemaIR>(jsonPath);
     preserveMetadataIfUnchanged(ir, existing);
     json = `${stableStringify(ir, 2)}\n`;
+    await assertRealPathInside(rootDir, jsonPath);
+    await assertRealPathInside(rootDir, markdownPath);
     await writeFileAtomic(jsonPath, json);
     await writeFileAtomic(markdownPath, markdown);
   } else {
@@ -138,5 +141,5 @@ function preserveMetadataIfUnchanged(ir: SchemaIR, existing: SchemaIR | undefine
 }
 
 export async function configExists(rootDir: string, configPath = "aside.config.json"): Promise<boolean> {
-  return pathExists(resolve(rootDir, configPath));
+  return pathExists(resolveInside(rootDir, configPath, "Config path"));
 }

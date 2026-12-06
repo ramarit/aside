@@ -1,4 +1,5 @@
 import type { CodeReference } from "../ir/types.js";
+import { escapeMarkdownInline, escapeMarkdownText } from "../util/strings.js";
 import type { ImpactedEntity } from "../lineage/impact.js";
 import type { SchemaChange, SchemaDiff } from "../diff/engine.js";
 
@@ -85,15 +86,17 @@ export function renderPrComment(diff: SchemaDiff, options: PrCommentOptions = {}
 
 function formatChange(change: SchemaChange): string {
   const subject = changeSubject(change);
-  const detail = change.message.trim();
+  const detail = escapeMarkdownText(change.message.trim());
   if (!detail) return subject;
   return `${subject} — ${detail}`;
 }
 
 function changeSubject(change: SchemaChange): string {
-  if (change.table && change.column) return `**${change.table}.${change.column}**`;
-  if (change.table) return `**${change.table}**`;
-  if (change.enumName) return `**enum ${change.enumName}**`;
+  if (change.table && change.column) {
+    return `**${escapeMarkdownText(`${change.table}.${change.column}`)}**`;
+  }
+  if (change.table) return `**${escapeMarkdownText(change.table)}**`;
+  if (change.enumName) return `**enum ${escapeMarkdownText(change.enumName)}**`;
   return "**schema**";
 }
 
@@ -113,20 +116,24 @@ function collectDownstreamImpact(diff: SchemaDiff): ImpactedEntity[] {
 }
 
 function formatImpact(impact: ImpactedEntity): string {
-  const subject = impact.column ? `\`${impact.entity}.${impact.column}\`` : `\`${impact.entity}\``;
+  const subject = impact.column
+    ? `\`${escapeMarkdownInline(`${impact.entity}.${impact.column}`)}\``
+    : `\`${escapeMarkdownInline(impact.entity)}\``;
   const location = impact.sourceFile
-    ? ` (${impact.sourceFile}${impact.sourceLine ? `:${impact.sourceLine}` : ""})`
+    ? ` (\`${escapeMarkdownInline(`${impact.sourceFile}${impact.sourceLine ? `:${impact.sourceLine}` : ""}`)}\`)`
     : "";
   const via = impact.viaColumn
-    ? ` — via \`${impact.viaEntity}.${impact.viaColumn}\``
-    : ` — via \`${impact.viaEntity}\``;
+    ? ` — via \`${escapeMarkdownInline(`${impact.viaEntity}.${impact.viaColumn}`)}\``
+    : ` — via \`${escapeMarkdownInline(impact.viaEntity)}\``;
   return `${subject}${location}${via}`;
 }
 
 function formatReferences(references: CodeReference[], limit: number): string {
   if (references.length === 0) return "";
   const files = [...new Set(references.map((reference) => reference.file))];
-  const shown = references.slice(0, limit).map((reference) => `${reference.file}:${reference.line}`);
+  const shown = references
+    .slice(0, limit)
+    .map((reference) => `\`${escapeMarkdownInline(`${reference.file}:${reference.line}`)}\``);
   const more = references.length > limit ? `, +${references.length - limit} more` : "";
   return ` — referenced in ${files.length} file${files.length === 1 ? "" : "s"} (${shown.join(", ")}${more})`;
 }
@@ -137,6 +144,7 @@ function formatChangedFiles(files: string[]): string {
     const parts = file.split("/");
     return parts[parts.length - 1] ?? file;
   });
-  const shown = names.slice(0, 2).join(", ");
-  return names.length > 2 ? `${shown}, +${names.length - 2} more` : shown;
+  const safeNames = names.map((name) => `\`${escapeMarkdownInline(name)}\``);
+  const shown = safeNames.slice(0, 2).join(", ");
+  return safeNames.length > 2 ? `${shown}, +${safeNames.length - 2} more` : shown;
 }

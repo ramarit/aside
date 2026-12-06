@@ -1,4 +1,3 @@
-import { resolve } from "node:path";
 import { loadConfig, type AsideConfig } from "./config.js";
 import { diffSchemas, type SchemaDiff } from "./diff/engine.js";
 import { enrichCodeReferences } from "./enrich/code-refs.js";
@@ -7,6 +6,7 @@ import { classifyIrPii, propagateLineagePii } from "./enrich/pii.js";
 import { emptySchemaIR, type SchemaIR } from "./ir/types.js";
 import { parseContentful } from "./parsers/contentful.js";
 import { readJsonFile } from "./util/fs.js";
+import { assertRealFileInside, resolveInside } from "./util/paths.js";
 import type { Logger } from "./util/logger.js";
 import { silentLogger } from "./util/logger.js";
 
@@ -45,7 +45,9 @@ export async function checkContentfulDrift(
   });
   const { rootDir, config } = loaded;
 
-  const snapshot = await readJsonFile<SchemaIR>(resolve(rootDir, config.output.json));
+  const snapshotPath = resolveInside(rootDir, config.output.json, "output.json");
+  await assertRealFileInside(rootDir, snapshotPath);
+  const snapshot = await readJsonFile<SchemaIR>(snapshotPath);
   if (!snapshot) {
     throw new Error(
       `No committed schema snapshot found at ${config.output.json}. Run \`withaside sync\` before using --contentful-live.`,

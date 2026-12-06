@@ -29,7 +29,7 @@
     "ai"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "bin": {
     "withaside": "./dist/cli.js"
@@ -49,7 +49,9 @@
     "schema",
     "README.md",
     "LICENSE",
-    "CONTRIBUTING.md"
+    "CONTRIBUTING.md",
+    "TESTING.md",
+    "SECURITY.md"
   ],
   "scripts": {
     "build": "tsup",
@@ -57,10 +59,12 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
+    "qa": "pnpm typecheck && pnpm test && pnpm build && node scripts/package-smoke.mjs",
+    "bench": "pnpm build && node scripts/bench.mjs",
     "prepublishOnly": "npm run build"
   },
   "dependencies": {
-    "@mrleebo/prisma-ast": "^0.13.1",
+    "@mrleebo/prisma-ast": "^0.16.0",
     "commander": "^15.1.0",
     "fast-glob": "^3.3.3",
     "ignore": "^7.0.17",

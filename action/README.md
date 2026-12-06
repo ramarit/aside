@@ -55,3 +55,4 @@ For this repository, use `uses: ./action` while testing locally.
 - If the repo includes dbt, breaking changes include a **Downstream Warehouse Impact** section derived from `ref()` lineage and exposures.
 - The action does not call an LLM. Diffing and PII detection are deterministic and offline.
 - Add `pull-requests: write` permission; otherwise GitHub will reject the comment step.
+- The action is compatible with third-party GitHub Actions runners (Blacksmith, Depot, RunsOn, BuildJet, Namespace, etc.). The caller selects the runner in `runs-on`; no action configuration is needed. Use a Linux runner for the fewest surprises.

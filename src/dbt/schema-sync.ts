@@ -1,8 +1,8 @@
-import { readFile } from "node:fs/promises";
 import fg from "fast-glob";
 import { parseDocument } from "yaml";
 import type { SchemaIR, TableDef } from "../ir/types.js";
-import { writeFileAtomic } from "../util/fs.js";
+import { readTextFileCapped, writeFileAtomic } from "../util/fs.js";
+import { assertRealPathInside } from "../util/paths.js";
 import type { Logger } from "../util/logger.js";
 import { silentLogger } from "../util/logger.js";
 
@@ -30,6 +30,7 @@ export async function syncDbtDescriptions(
     cwd: options.rootDir,
     absolute: true,
     onlyFiles: true,
+    followSymbolicLinks: false,
     ignore: ["**/node_modules/**", "**/target/**", "**/dbt_packages/**", "**/.git/**"],
   });
 
@@ -38,9 +39,13 @@ export async function syncDbtDescriptions(
   let descriptionsAdded = 0;
 
   for (const file of [...new Set(files)].sort()) {
-    const text = await readFile(file, "utf8");
+    const text = await readTextFileCapped(file, 5 * 1024 * 1024);
+    if (!text) {
+      logger.warn(`Skipping oversized or unreadable dbt YAML ${file}.`);
+      continue;
+    }
     const document = parseDocument(text);
-    const data = document.toJS() as unknown;
+    const data = document.toJS({ maxAliasCount: 100 }) as unknown;
     if (!isRecord(data)) continue;
     let changed = false;
 
@@ -104,6 +109,7 @@ export async function syncDbtDescriptions(
     }
 
     if (changed) {
+      await assertRealPathInside(options.rootDir, file);
       await writeFileAtomic(file, document.toString({ lineWidth: 0 }));
       filesChanged += 1;
       logger.debug(`Updated dbt descriptions in ${file}.`);

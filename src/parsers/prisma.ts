@@ -9,7 +9,6 @@ import type {
   Schema,
   Value,
 } from "@mrleebo/prisma-ast";
-import { readFile } from "node:fs/promises";
 import type { AsideConfig } from "../config.js";
 import {
   type ColumnDef,
@@ -20,7 +19,7 @@ import {
 } from "../ir/types.js";
 import type { Logger } from "../util/logger.js";
 import { silentLogger } from "../util/logger.js";
-import { relativePosix } from "../util/fs.js";
+import { readTextFileCapped, relativePosix } from "../util/fs.js";
 import { stripOuterQuotes } from "../util/strings.js";
 import { normalizeOnDelete } from "../util/sql-types.js";
 import type { ParserResult } from "./types.js";
@@ -65,7 +64,11 @@ export async function parsePrisma(options: PrismaParseOptions): Promise<ParserRe
   const models: PrismaModelInfo[] = [];
 
   for (const file of options.files) {
-    const text = await readFile(file, "utf8");
+    const text = await readTextFileCapped(file, 10 * 1024 * 1024);
+    if (!text) {
+      logger.warn(`Skipping oversized or unreadable Prisma schema ${relativePosix(options.rootDir, file)}.`);
+      continue;
+    }
     let schema: Schema;
     try {
       schema = getSchema(text);

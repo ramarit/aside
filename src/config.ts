@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { z } from "zod";
 import { PII_CATEGORIES, type PiiCategory, type SchemaSourceType } from "./ir/types.js";
 import { pathExists, readJsonFile, writeFileAtomic } from "./util/fs.js";
+import { assertRealFileInside, resolveInside } from "./util/paths.js";
 import type { Logger } from "./util/logger.js";
 import { silentLogger } from "./util/logger.js";
 
@@ -171,7 +172,7 @@ export interface LoadConfigOptions {
 export async function loadConfig(options: LoadConfigOptions = {}): Promise<LoadedConfig> {
   const rootDir = resolve(options.rootDir ?? process.cwd());
   const logger = options.logger ?? silentLogger;
-  const configPath = resolve(rootDir, options.configPath ?? "aside.config.json");
+  const configPath = resolveInside(rootDir, options.configPath ?? "aside.config.json", "Config path");
   const exists = await pathExists(configPath);
 
   if (!exists) {
@@ -180,6 +181,7 @@ export async function loadConfig(options: LoadConfigOptions = {}): Promise<Loade
     return { rootDir, config: defaultConfig(), exists: false };
   }
 
+  await assertRealFileInside(rootDir, configPath);
   const raw = await readJsonFile<unknown>(configPath);
   const parsed = rawConfigSchema.safeParse(raw);
   if (!parsed.success) {

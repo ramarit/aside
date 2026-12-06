@@ -4,6 +4,11 @@ coverage/
 .DS_Store
 *.log
 
+# Local secrets and environment files
+.env
+.env.*
+!.env.example
+
 # Aside's LLM cache is machine-local; schema.json is committed.
 .aside/cache.json
 .aside/pr-comment.md

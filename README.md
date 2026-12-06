@@ -306,9 +306,9 @@ pnpm typecheck
 pnpm build
 ```
 
-Requires Node 20+ and pnpm. Fixture repositories under `test/fixtures/` cover Prisma, Drizzle, Supabase, Sanity, Contentful, multi-source, and dbt schemas.
+Requires Node 22+ and pnpm. Fixture repositories under `test/fixtures/` cover Prisma, Drizzle, Supabase, Sanity, Contentful, multi-source, and dbt schemas.
 
-See [`CONTRIBUTING.md`](CONTRIBUTING.md).
+See [`CONTRIBUTING.md`](CONTRIBUTING.md), [`TESTING.md`](TESTING.md), and [`SECURITY.md`](SECURITY.md).
 
 ## License
 

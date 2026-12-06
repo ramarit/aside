@@ -46,7 +46,7 @@ export async function getHeadSha(rootDir: string): Promise<string | undefined> {
 }
 
 export async function resolveCommit(rootDir: string, ref: string): Promise<string> {
-  const { stdout } = await runGit(rootDir, ["rev-parse", "--verify", `${ref}^{commit}`]);
+  const { stdout } = await runGit(rootDir, ["rev-parse", "--verify", "--end-of-options", `${ref}^{commit}`]);
   return stdout.trim();
 }
 

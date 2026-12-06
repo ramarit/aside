@@ -1,4 +1,3 @@
-import { readFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import fg from "fast-glob";
 import { parse as parseYaml } from "yaml";
@@ -10,7 +9,8 @@ import {
   type Materialization,
   type TableDef,
 } from "../ir/types.js";
-import { relativePosix } from "../util/fs.js";
+import { readTextFileCapped, relativePosix } from "../util/fs.js";
+import { assertRealFileInside, isPathInside } from "../util/paths.js";
 import type { Logger } from "../util/logger.js";
 import { silentLogger } from "../util/logger.js";
 import { stripOuterQuotes, toSnakeCase } from "../util/strings.js";
@@ -107,13 +107,22 @@ export async function parseDbt(options: DbtParseOptions): Promise<ParserResult> 
   if (!projectFile) return { enums: [], tables: [] };
 
   const projectDir = dirname(projectFile);
-  const projectText = await readFile(projectFile, "utf8");
+  const projectText = await readTextFileCapped(projectFile, 5 * 1024 * 1024);
+  if (!projectText) return { enums: [], tables: [] };
   const project = parseYamlDocument(projectText, projectFile, logger);
   if (!project) return { enums: [], tables: [] };
 
   const projectName = stringValue(project.name) ?? "dbt";
   const modelPaths = stringArray(project["model-paths"] ?? project["source-paths"] ?? ["models"]);
   const targetPath = stringValue(project["target-path"]) ?? "target";
+  for (const modelPath of modelPaths) {
+    if (!isPathInside(options.rootDir, join(projectDir, modelPath))) {
+      throw new Error(`dbt model path must stay inside the repository: ${modelPath}`);
+    }
+  }
+  if (!isPathInside(options.rootDir, join(projectDir, targetPath))) {
+    throw new Error(`dbt target path must stay inside the repository: ${targetPath}`);
+  }
   const projectModelConfig = asRecord(asRecord(project.models)?.[projectName]);
   const projectSchema = findDeepString(projectModelConfig, "+schema") ?? "dbt";
   const projectMaterialization =
@@ -128,6 +137,7 @@ export async function parseDbt(options: DbtParseOptions): Promise<ParserResult> 
     cwd: projectDir,
     absolute: true,
     onlyFiles: true,
+    followSymbolicLinks: false,
     ignore: [
       "**/node_modules/**",
       "**/target/**",
@@ -138,10 +148,20 @@ export async function parseDbt(options: DbtParseOptions): Promise<ParserResult> 
 
   const sources: DbtSourceDef[] = [];
   const modelMeta = new Map<string, DbtModelMeta>();
-  const exposures: Array<{ name: string; dependsOn: string[]; description?: string; sourceFile: string }> = [];
+  const exposures: Array<{
+    name: string;
+    dependsOn: string[];
+    description?: string;
+    sourceFile: string;
+    sourceLine?: number;
+  }> = [];
 
   for (const file of files.filter((candidate) => /\.(?:yml|yaml)$/.test(candidate)).sort()) {
-    const text = await readFile(file, "utf8");
+    const text = await readTextFileCapped(file, 5 * 1024 * 1024);
+    if (!text) {
+      logger.warn(`Skipping oversized or unreadable dbt YAML ${relativePosix(options.rootDir, file)}.`);
+      continue;
+    }
     const document = parseYamlDocument(text, file, logger);
     if (!document) continue;
     const sourceFile = relativePosix(options.rootDir, file);
@@ -202,6 +222,7 @@ export async function parseDbt(options: DbtParseOptions): Promise<ParserResult> 
           return match?.[1] ? [match[1]] : [];
         }),
         sourceFile,
+        sourceLine: findLine(text, `name: ${name}`),
       });
     }
   }
@@ -209,7 +230,11 @@ export async function parseDbt(options: DbtParseOptions): Promise<ParserResult> 
   const models: DbtModel[] = [];
   for (const file of files.filter((candidate) => candidate.endsWith(".sql")).sort()) {
     const name = basename(file, ".sql");
-    const sql = await readFile(file, "utf8");
+    const sql = await readTextFileCapped(file, 10 * 1024 * 1024);
+    if (!sql) {
+      logger.warn(`Skipping oversized or unreadable dbt model ${relativePosix(options.rootDir, file)}.`);
+      continue;
+    }
     const meta = modelMeta.get(name);
     const config = extractDbtConfig(sql);
     const schema = stringValue(config.schema) ?? stringValue(meta?.config.schema) ?? projectSchema;
@@ -227,7 +252,7 @@ export async function parseDbt(options: DbtParseOptions): Promise<ParserResult> 
       description: meta?.description,
       metaColumns: meta?.columns ?? [],
       sourceFile: relativePosix(options.rootDir, file),
-      sourceLine: 1,
+      sourceLine: lastSelectLine(sql),
       refs,
       projections: extractProjections(cleaned),
       aliases: extractAliases(cleaned),
@@ -407,6 +432,7 @@ export async function parseDbt(options: DbtParseOptions): Promise<ParserResult> 
           downstream: { sourceType: "dbt", entity: `exposure.${exposure.name}` },
           kind: "dbt_ref",
           sourceFile: exposure.sourceFile,
+          sourceLine: exposure.sourceLine,
         },
       ]);
     }
@@ -424,8 +450,12 @@ async function applyManifest(
   logger: Logger,
 ): Promise<void> {
   let text: string;
+  const manifestPath = join(projectDir, targetPath, "manifest.json");
   try {
-    text = await readFile(join(projectDir, targetPath, "manifest.json"), "utf8");
+    await assertRealFileInside(rootDir, manifestPath);
+    const manifestText = await readTextFileCapped(manifestPath, 50 * 1024 * 1024);
+    if (!manifestText) return;
+    text = manifestText;
   } catch {
     return;
   }
@@ -818,7 +848,7 @@ function splitTopLevel(value: string): string[] {
 
 function parseYamlDocument(text: string, file: string, logger: Logger): Dict | undefined {
   try {
-    const parsed = parseYaml(text, { logLevel: "silent" }) as unknown;
+    const parsed = parseYaml(text, { logLevel: "silent", maxAliasCount: 100 }) as unknown;
     return asRecord(parsed);
   } catch (error) {
     logger.warn(
@@ -846,7 +876,17 @@ function refPlaceholder(name: string): string {
 function lineAt(text: string, needle: string): number {
   const index = text.indexOf(needle);
   if (index === -1) return 1;
-  return text.slice(0, index).split("\n").length;
+  return lineForIndex(text, index);
+}
+
+function lineForIndex(text: string, index: number): number {
+  return text.slice(0, Math.max(0, index)).split("\n").length;
+}
+
+function lastSelectLine(sql: string): number {
+  const matches = [...sql.matchAll(/\bselect\b/gi)];
+  const last = matches[matches.length - 1];
+  return last?.index !== undefined ? lineForIndex(sql, last.index) : 1;
 }
 
 function findLine(text: string, needle: string): number | undefined {

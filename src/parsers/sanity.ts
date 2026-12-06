@@ -45,7 +45,7 @@ interface ParseContext {
 
 export async function parseSanity(options: SanityParseOptions): Promise<ParserResult> {
   const logger = options.logger ?? silentLogger;
-  const project = await loadTsProject(options.files);
+  const project = await loadTsProject(options.files, options.rootDir);
   const variables = collectVariables(project.getSourceFiles());
   const context: ParseContext = { rootDir: options.rootDir, variables, logger };
   const enums: EnumDef[] = [];

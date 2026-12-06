@@ -23,8 +23,26 @@ export async function readTextFile(path: string): Promise<string> {
   return readFile(path, "utf8");
 }
 
+/** Read a source file only when it is below a defensive size ceiling. */
+export async function readTextFileCapped(
+  path: string,
+  maxBytes = 5 * 1024 * 1024,
+): Promise<string | undefined> {
+  try {
+    const info = await stat(path);
+    if (!info.isFile() || info.size > maxBytes) return undefined;
+    return await readFile(path, "utf8");
+  } catch {
+    return undefined;
+  }
+}
+
 export async function readJsonFile<T>(path: string): Promise<T | undefined> {
   try {
+    const info = await stat(path);
+    if (!info.isFile() || info.size > 20 * 1024 * 1024) {
+      throw new Error("JSON file is too large to parse safely.");
+    }
     const raw = await readFile(path, "utf8");
     return JSON.parse(raw) as T;
   } catch (error) {

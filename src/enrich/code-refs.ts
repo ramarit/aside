@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import fg from "fast-glob";
 import ignore from "ignore";
@@ -111,6 +111,8 @@ export async function enrichCodeReferences(
 
     let text: string;
     try {
+      const info = await stat(join(options.rootDir, posixFile));
+      if (!info.isFile() || info.size > 2 * 1024 * 1024) continue;
       text = await readFile(join(options.rootDir, posixFile), "utf8");
     } catch {
       continue;

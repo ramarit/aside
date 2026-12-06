@@ -1,7 +1,8 @@
-import { readFile } from "node:fs/promises";
+import { realpath } from "node:fs/promises";
 import { isAbsolute, join, resolve } from "node:path";
 import fg from "fast-glob";
-import { isDirectory, pathExists } from "../util/fs.js";
+import { isDirectory, pathExists, readTextFileCapped } from "../util/fs.js";
+import { assertRealFileInside, isPathInside } from "../util/paths.js";
 import { toPosixPath } from "../util/strings.js";
 
 export const PARSE_IGNORE_GLOBS = [
@@ -29,7 +30,11 @@ const SANITY_CONFIG_NAMES = [
 ];
 
 export function absolutePattern(rootDir: string, pattern: string): string {
-  return toPosixPath(isAbsolute(pattern) ? pattern : resolve(rootDir, pattern));
+  const absolute = toPosixPath(isAbsolute(pattern) ? pattern : resolve(rootDir, pattern));
+  if (!isPathInside(rootDir, absolute)) {
+    throw new Error(`Schema path must stay inside the repository: ${pattern}`);
+  }
+  return absolute;
 }
 
 export async function expandFilePathPattern(
@@ -49,9 +54,10 @@ export async function expandFilePathPattern(
       const matches = await fg(glob, {
         absolute: true,
         onlyFiles: true,
+        followSymbolicLinks: false,
         ignore: PARSE_IGNORE_GLOBS,
       });
-      return matches.sort();
+      return filterRealFiles(rootDir, matches);
     }
     return [absolute];
   }
@@ -59,9 +65,24 @@ export async function expandFilePathPattern(
   const matches = await fg(absolute, {
     absolute: true,
     onlyFiles: true,
+    followSymbolicLinks: false,
     ignore: PARSE_IGNORE_GLOBS,
   });
-  return matches.sort();
+  return filterRealFiles(rootDir, matches);
+}
+
+async function filterRealFiles(rootDir: string, files: string[]): Promise<string[]> {
+  const root = await realpath(rootDir);
+  const output: string[] = [];
+  for (const file of files) {
+    try {
+      const real = await realpath(file);
+      if (isPathInside(root, real)) output.push(file);
+    } catch {
+      // Skip broken or unreadable links.
+    }
+  }
+  return output.sort();
 }
 
 export async function findPrismaSchemaFiles(
@@ -69,7 +90,7 @@ export async function findPrismaSchemaFiles(
   configuredPath = "prisma/schema.prisma",
 ): Promise<string[]> {
   const direct = await expandFilePathPattern(rootDir, configuredPath, { extension: "prisma" });
-  if (direct.length > 0) return expandPrismaFolderFiles(direct);
+  if (direct.length > 0) return expandPrismaFolderFiles(direct, rootDir);
 
   // A configured non-default path that does not exist should be an explicit
   // miss, not a silent fallback to some unrelated schema.
@@ -79,24 +100,26 @@ export async function findPrismaSchemaFiles(
     cwd: rootDir,
     absolute: true,
     onlyFiles: true,
+    followSymbolicLinks: false,
     ignore: PARSE_IGNORE_GLOBS,
   });
-  return expandPrismaFolderFiles(matches);
+  return expandPrismaFolderFiles(await filterRealFiles(rootDir, matches), rootDir);
 }
 
 /** Prisma supports a folder of .prisma files alongside schema.prisma. */
-async function expandPrismaFolderFiles(files: string[]): Promise<string[]> {
+async function expandPrismaFolderFiles(files: string[], rootDir: string): Promise<string[]> {
   const all = new Set<string>(files);
   for (const file of files) {
     const directory = file.slice(0, Math.max(0, file.lastIndexOf("/")));
     const matches = await fg(`${toPosixPath(directory)}/*.prisma`, {
       absolute: true,
       onlyFiles: true,
+      followSymbolicLinks: false,
       ignore: PARSE_IGNORE_GLOBS,
     });
     for (const match of matches) all.add(match);
   }
-  return [...all].sort();
+  return filterRealFiles(rootDir, [...all]);
 }
 
 export async function findDrizzleConfig(rootDir: string): Promise<string | undefined> {
@@ -113,7 +136,9 @@ export async function readDrizzleSchemaPatterns(
 ): Promise<string[]> {
   const file = configFile ?? (await findDrizzleConfig(rootDir));
   if (!file) return [];
-  const text = await readFile(file, "utf8");
+  await assertRealFileInside(rootDir, file);
+  const text = await readTextFileCapped(file, 5 * 1024 * 1024);
+  if (!text) return [];
   const match = text.match(/schema\s*:\s*(\[[\s\S]*?\]|["'`][^"'`]+["'`])/);
   if (!match?.[1]) return [];
   return [...match[1].matchAll(/["'`]([^"'`]+)["'`]/g)].map((item) => item[1]!);
@@ -221,7 +246,7 @@ export async function findSanitySchemaFiles(
     // Follow relative imports from sanity.config.*; schema types are often
     // re-exported from a non-standard directory.
     const { loadTsProject } = await import("./ts-project.js");
-    const project = await loadTsProject([config]);
+    const project = await loadTsProject([config], rootDir);
     const imported = project
       .getSourceFiles()
       .filter((sourceFile) => /\bdefine(?:Type|Field)\s*\(/.test(sourceFile.getText()))
@@ -234,9 +259,10 @@ export async function findSanitySchemaFiles(
     cwd: rootDir,
     absolute: true,
     onlyFiles: true,
+    followSymbolicLinks: false,
     ignore: PARSE_IGNORE_GLOBS,
   });
-  return matches.sort();
+  return filterRealFiles(rootDir, matches);
 }
 
 export async function findDbtFiles(
@@ -273,5 +299,5 @@ export async function findContentfulFiles(
     });
     for (const match of matches) candidates.add(match);
   }
-  return [...candidates].sort();
+  return filterRealFiles(rootDir, [...candidates]);
 }

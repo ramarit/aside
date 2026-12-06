@@ -10,6 +10,7 @@ import { LlmCache, cachePathForOutput, makeCacheKey } from "./cache.js";
 import type { Logger } from "../util/logger.js";
 import { silentLogger } from "../util/logger.js";
 import { stableStringify, truncate } from "../util/strings.js";
+import { assertRealPathInside } from "../util/paths.js";
 
 export interface LlmClientOptions {
   config: AsideConfig;
@@ -184,6 +185,7 @@ export async function enrichWithLlm(
     }
   }
 
+  await assertRealPathInside(options.rootDir, cache.path);
   await cache.save();
   logger.debug(
     `LLM: ${stats.calls} call(s), ${stats.cacheHits} cache hit(s), ${stats.tablesEnriched} table(s) enriched.`,

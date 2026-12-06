@@ -1,4 +1,3 @@
-import { readFile } from "node:fs/promises";
 import {
   parse,
   type AlterEnumType,
@@ -25,7 +24,7 @@ import {
   type IndexDef,
   type TableDef,
 } from "../ir/types.js";
-import { relativePosix } from "../util/fs.js";
+import { readTextFileCapped, relativePosix } from "../util/fs.js";
 import type { Logger } from "../util/logger.js";
 import { silentLogger } from "../util/logger.js";
 import { buildLineStarts, lineAtOffset } from "../util/source.js";
@@ -86,7 +85,11 @@ export async function parseSqlMigrations(options: SqlParseOptions): Promise<Pars
   const state: DbState = { tables: new Map(), enums: new Map() };
 
   for (const file of options.files) {
-    const text = await readFile(file, "utf8");
+    const text = await readTextFileCapped(file, 20 * 1024 * 1024);
+    if (!text) {
+      logger.warn(`Skipping oversized or unreadable SQL migration ${relativePosix(options.rootDir, file)}.`);
+      continue;
+    }
     const lineStarts = buildLineStarts(text);
     const chunks = splitSqlStatements(text);
     for (const chunk of chunks) {

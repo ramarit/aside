@@ -8,7 +8,7 @@ import {
   type SchemaIR,
   type TableDef,
 } from "../ir/types.js";
-import { escapeMarkdownInline, escapeMarkdownTableCell } from "../util/strings.js";
+import { escapeMarkdownInline, escapeMarkdownTableCell, escapeMarkdownText } from "../util/strings.js";
 
 const SOURCE_LABELS: Record<SchemaIR["sources"][number], string> = {
   prisma: "Prisma · Postgres",
@@ -59,7 +59,7 @@ export function renderSchemaMarkdown(ir: SchemaIR): string {
 function renderTable(table: TableDef, ir: SchemaIR): string[] {
   const lines: string[] = [];
   const name = tableKey(table);
-  lines.push(`## ${name}`, "");
+  lines.push(`## ${escapeMarkdownText(name)}`, "");
 
   const meta: string[] = [];
   if (table.description) meta.push(table.description);
@@ -114,12 +114,14 @@ function formatLineageUpstream(table: TableDef): string {
       if (edge.downstream.column !== edge.upstream.column) {
         values.set(
           `${edge.upstream.entity}.${edge.upstream.column}`,
-          `${edge.upstream.entity}.${edge.upstream.column} → ${edge.downstream.column}`,
+          `\`${escapeMarkdownInline(`${edge.upstream.entity}.${edge.upstream.column}`)}\` → \`${escapeMarkdownInline(
+            edge.downstream.column,
+          )}\``,
         );
         continue;
       }
     }
-    values.set(edge.upstream.entity, edge.upstream.entity);
+    values.set(edge.upstream.entity, `\`${escapeMarkdownInline(edge.upstream.entity)}\``);
   }
   return [...values.values()].sort().join("; ");
 }
@@ -129,7 +131,7 @@ function formatExposures(table: TableDef): string {
   const values = new Set<string>();
   for (const edge of table.lineage ?? []) {
     if (edge.upstream.entity === entity && edge.downstream.entity.startsWith("exposure.")) {
-      values.add(edge.downstream.entity);
+      values.add(`\`${escapeMarkdownInline(edge.downstream.entity)}\``);
     }
   }
   return [...values].sort().join("; ");
@@ -202,7 +204,7 @@ function formatIncomingRelations(table: TableDef, ir: SchemaIR): string {
 
 function formatIndex(index: IndexDef): string {
   const name = index.name ? `\`${escapeMarkdownInline(index.name)}\`` : "unnamed";
-  const columns = escapeMarkdownInline(index.columns.join(", "));
+  const columns = `\`${escapeMarkdownInline(index.columns.join(", "))}\``;
   return `${name}${index.unique ? " unique" : ""} (${columns})`;
 }
 

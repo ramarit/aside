@@ -3,13 +3,9 @@ import { realpathSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { Command, CommanderError } from "commander";
-import { initRepository } from "./init.js";
-import { syncRepository } from "./sync.js";
-import { diffRepository } from "./diff-repo.js";
-import { checkContentfulDrift } from "./contentful-drift.js";
-import { isContentfulLiveEnabled } from "./util/contentful.js";
-import { renderPrComment } from "./render/pr-comment.js";
 import { countPii } from "./ir/types.js";
+import type { SyncResult } from "./sync.js";
+import { isContentfulLiveEnabled } from "./util/contentful.js";
 import { createLogger, type Logger } from "./util/logger.js";
 import { errorMessage, relativePosix, writeFileAtomic } from "./util/fs.js";
 import { stableStringify } from "./util/strings.js";
@@ -56,6 +52,7 @@ function buildProgram(): Command {
     .option("--quiet", "suppress status output")
     .action(async (options: Record<string, unknown>) => {
       const logger = loggerFor(options);
+      const { initRepository } = await import("./init.js");
       const result = await initRepository({
         rootDir: process.cwd(),
         configPath: String(options.config ?? "aside.config.json"),
@@ -86,6 +83,7 @@ function buildProgram(): Command {
     .option("--quiet", "suppress status output")
     .action(async (options: Record<string, unknown>) => {
       const logger = loggerFor(options);
+      const { syncRepository } = await import("./sync.js");
       const result = await syncRepository({
         rootDir: process.cwd(),
         configPath: options.config as string | undefined,
@@ -109,6 +107,8 @@ function buildProgram(): Command {
     .option("--quiet", "suppress status output")
     .action(async (options: Record<string, unknown>) => {
       const logger = loggerFor(options);
+      const { diffRepository } = await import("./diff-repo.js");
+      const { renderPrComment } = await import("./render/pr-comment.js");
       const result = await diffRepository({
         rootDir: process.cwd(),
         configPath: options.config as string | undefined,
@@ -156,6 +156,7 @@ function buildProgram(): Command {
         options.contentfulLive || options.failOnContentfulDrift ? true : undefined,
         process.env,
       );
+      const { diffRepository } = await import("./diff-repo.js");
       const result = await diffRepository({
         rootDir: process.cwd(),
         configPath: options.config as string | undefined,
@@ -176,6 +177,7 @@ function buildProgram(): Command {
       }
 
       if (live) {
+        const { checkContentfulDrift } = await import("./contentful-drift.js");
         const drift = await checkContentfulDrift({
           rootDir: process.cwd(),
           configPath: options.config as string | undefined,
@@ -220,11 +222,7 @@ function loggerFor(options: Record<string, unknown>): Logger {
   });
 }
 
-function printSyncSummary(
-  result: Awaited<ReturnType<typeof syncRepository>>,
-  logger: Logger,
-  quiet: boolean,
-): void {
+function printSyncSummary(result: SyncResult, logger: Logger, quiet: boolean): void {
   if (quiet) return;
   const pii = countPii(result.ir);
   logger.info(

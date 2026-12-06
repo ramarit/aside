@@ -35,7 +35,7 @@ function sortValue(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(sortValue);
   if (value && typeof value === "object") {
     const record = value as Record<string, unknown>;
-    const sorted: Record<string, unknown> = {};
+    const sorted: Record<string, unknown> = Object.create(null);
     for (const key of Object.keys(record).sort()) {
       const next = record[key];
       if (next !== undefined) sorted[key] = sortValue(next);
@@ -72,8 +72,12 @@ export function singularize(value: string): string {
   return value;
 }
 
+export function escapeMarkdownText(value: string): string {
+  return value.replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("\n", " ").trim();
+}
+
 export function escapeMarkdownTableCell(value: string): string {
-  return value.replaceAll("|", "\\|").replaceAll("\n", " ").trim();
+  return escapeMarkdownText(value).replaceAll("|", "\\|");
 }
 
 export function escapeMarkdownInline(value: string): string {

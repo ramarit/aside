@@ -1,7 +1,8 @@
-import { dirname, resolve } from "node:path";
+import { dirname, join } from "node:path";
 import type { CodeReference } from "../ir/types.js";
 import { sha256, stableStringify } from "../util/strings.js";
 import { readJsonFile, writeFileAtomic } from "../util/fs.js";
+import { resolveInside } from "../util/paths.js";
 import type { Logger } from "../util/logger.js";
 import { silentLogger } from "../util/logger.js";
 
@@ -77,7 +78,7 @@ export class LlmCache {
 }
 
 export function cachePathForOutput(rootDir: string, outputJson: string): string {
-  return resolve(rootDir, dirname(outputJson), "cache.json");
+  return resolveInside(rootDir, join(dirname(outputJson), "cache.json"), "LLM cache path");
 }
 
 export function makeCacheKey(
