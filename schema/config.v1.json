@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://withaside.com/schema/config.v1.json",
+  "title": "Aside configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "source": {
+      "enum": [
+        "auto",
+        "prisma",
+        "drizzle",
+        "sql-migrations",
+        "sanity",
+        "contentful",
+        "dbt",
+        "snowflake"
+      ]
+    },
+    "paths": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "prisma": {
+          "type": "string",
+          "minLength": 1
+        },
+        "drizzle": {
+          "type": "string",
+          "minLength": 1
+        },
+        "migrations": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sanity": {
+          "type": "string",
+          "minLength": 1
+        },
+        "contentful": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dbt": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "output": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "markdown": {
+          "type": "string",
+          "minLength": 1
+        },
+        "json": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "llm": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "provider": {
+          "enum": [
+            "auto",
+            "gemini",
+            "anthropic",
+            "openai"
+          ]
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "overrides": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tables": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "owner": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "columns": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "description": {
+                "type": "string",
+                "minLength": 1
+              },
+              "pii": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "category"
+                ],
+                "properties": {
+                  "category": {
+                    "enum": [
+                      "email",
+                      "phone",
+                      "name",
+                      "address",
+                      "dob",
+                      "gov_id",
+                      "financial",
+                      "ip_or_device",
+                      "credential",
+                      "health",
+                      "other_pii"
+                    ]
+                  },
+                  "classified": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

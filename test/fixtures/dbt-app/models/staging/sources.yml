@@ -1,0 +1,29 @@
+version: 2
+
+sources:
+  - name: app_db
+    schema: public
+    tables:
+      - name: organizations
+        description: Raw organizations.
+        columns:
+          - name: id
+            data_type: uuid
+            tests: [unique, not_null]
+          - name: plan_tier
+            data_type: text
+            tests:
+              - accepted_values:
+                  values: ["FREE", "PRO", "ENTERPRISE"]
+          - name: billing_email
+            data_type: text
+      - name: users
+        columns:
+          - name: id
+            data_type: uuid
+            tests: [unique, not_null]
+          - name: organization_id
+            data_type: uuid
+            tests: [not_null]
+          - name: email
+            data_type: text

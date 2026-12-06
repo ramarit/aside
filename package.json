@@ -1,41 +1,80 @@
 {
-  "name": "cd-aside",
+  "name": "withaside",
+  "version": "0.1.0",
+  "description": "Git-native schema guardrails and self-updating metadata for app databases, CMS models, dbt, and Snowflake.",
   "type": "module",
-  "version": "0.0.1",
+  "packageManager": "pnpm@10.16.1",
+  "license": "MIT",
+  "author": "Aside",
+  "homepage": "https://withaside.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/withaside/aside.git"
+  },
+  "bugs": {
+    "url": "https://github.com/withaside/aside/issues"
+  },
+  "keywords": [
+    "schema",
+    "postgres",
+    "supabase",
+    "prisma",
+    "drizzle",
+    "sanity",
+    "contentful",
+    "dbt",
+    "snowflake",
+    "database",
+    "documentation",
+    "ai"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "withaside": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "action",
+    "schema",
+    "README.md",
+    "LICENSE",
+    "CONTRIBUTING.md"
+  ],
   "scripts": {
-    "dev": "astro dev",
-    "build": "astro build",
-    "preview": "astro preview",
-    "astro": "astro",
-    "format": "prettier --write .",
-    "lint": "eslint . --ext .js,.ts,.astro",
-    "lint:fix": "eslint . --ext .js,.ts,.astro --fix"
+    "build": "tsup",
+    "dev": "tsx src/cli.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm run build"
   },
   "dependencies": {
-    "@astrojs/tailwind": "^6.0.2",
-    "@astrojs/vue": "^5.1.0",
-    "@radix-ui/colors": "^3.0.0",
-    "@radix-ui/react-slot": "^1.2.3",
-    "astro": "^5.12.9",
-    "chroma-js": "^3.1.2",
-    "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.1",
-    "colorjs.io": "^0.5.2",
-    "lucide-astro": "^0.539.0",
-    "preline": "^3.2.3",
-    "tailwind-merge": "^3.3.1",
-    "tailwindcss-animate": "^1.0.7",
-    "tw-colors": "^3.3.2",
-    "vue": "^3.5.18"
+    "@mrleebo/prisma-ast": "^0.13.1",
+    "commander": "^15.1.0",
+    "fast-glob": "^3.3.3",
+    "ignore": "^7.0.17",
+    "pgsql-ast-parser": "^12.0.2",
+    "picocolors": "^1.1.1",
+    "ts-morph": "^28.0.0",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@typescript-eslint/parser": "^8.39.0",
-    "autoprefixer": "^10.4.21",
-    "eslint": "^9.33.0",
-    "eslint-plugin-astro": "^1.3.1",
-    "postcss": "^8.5.6",
-    "prettier": "^3.6.2",
-    "prettier-plugin-astro": "^0.14.1",
-    "tailwindcss": "^3.4.17"
+    "@types/node": "^26.6.11",
+    "tsup": "^9.0.0",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
   }
 }

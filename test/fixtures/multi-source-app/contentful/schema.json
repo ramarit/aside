@@ -1,0 +1,11 @@
+{
+  "contentTypes": [
+    {
+      "sys": { "id": "callout" },
+      "name": "Callout",
+      "fields": [
+        { "id": "label", "name": "Label", "type": "Symbol", "required": true }
+      ]
+    }
+  ]
+}

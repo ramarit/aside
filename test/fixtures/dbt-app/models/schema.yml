@@ -1,0 +1,22 @@
+version: 2
+
+models:
+  - name: stg_organizations
+    description: Staged organizations.
+    columns:
+      - name: plan_tier
+        description: Billing tier.
+  - name: dim_organizations
+    description: Organization dimension.
+    columns:
+      - name: customer_contact
+        description: Renamed contact email used by the mart.
+  - name: fct_mrr
+    description: MRR mart.
+
+exposures:
+  - name: mrr_dashboard
+    type: dashboard
+    description: Finance MRR dashboard.
+    depends_on:
+      - ref('fct_mrr')

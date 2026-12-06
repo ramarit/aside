@@ -1,0 +1,203 @@
+name: Aside Schema Guard
+description: Detect breaking schema changes and new PII on pull requests, with one idempotent comment and a silent exit when nothing changed.
+author: Aside
+
+branding:
+  icon: shield
+  color: purple
+
+inputs:
+  base:
+    description: Git ref to compare against. Defaults to origin/<base branch> for pull requests.
+    required: false
+    default: ""
+  head:
+    description: Git ref to compare. Defaults to the checked-out working tree.
+    required: false
+    default: HEAD
+  config:
+    description: Path to aside.config.json, relative to working-directory. Leave empty to auto-detect.
+    required: false
+    default: ""
+  working-directory:
+    description: Repository directory to analyze.
+    required: false
+    default: "."
+  github-token:
+    description: Token used to create or update the PR comment.
+    required: false
+    default: ""
+  comment:
+    description: Set to "false" to skip the pull request comment.
+    required: false
+    default: "true"
+  fail-on-breaking:
+    description: Fail the job when breaking schema changes are found.
+    required: false
+    default: "false"
+  fail-on-unclassified-pii:
+    description: Fail the job when new unclassified PII is found.
+    required: false
+    default: "false"
+  version:
+    description: withaside package version to install.
+    required: false
+    default: latest
+
+outputs:
+  has-changes:
+    description: "true when the diff contains schema changes"
+    value: ${{ steps.diffmeta.outputs.has-changes }}
+  breaking-changes:
+    description: Number of breaking changes
+    value: ${{ steps.diffmeta.outputs.breaking-changes }}
+  unclassified-pii:
+    description: Number of newly detected unclassified PII columns
+    value: ${{ steps.diffmeta.outputs.unclassified-pii }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Node
+      uses: actions/setup-node@v4
+      with:
+        node-version: "20"
+
+    - name: Install Aside
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        ASIDE_VERSION: ${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        npm install -g --no-fund --no-audit "withaside@${ASIDE_VERSION}"
+
+    - name: Resolve base ref
+      id: base
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        INPUT_BASE: ${{ inputs.base }}
+        BASE_BRANCH: ${{ github.base_ref }}
+        EVENT_NAME: ${{ github.event_name }}
+      run: |
+        set -euo pipefail
+        BASE_REF="${INPUT_BASE}"
+        if [ -z "${BASE_REF}" ]; then
+          if [ -n "${BASE_BRANCH}" ]; then
+            BASE_REF="origin/${BASE_BRANCH}"
+            git fetch --no-tags --depth=1 origin "+refs/heads/${BASE_BRANCH}:refs/remotes/origin/${BASE_BRANCH}" || \
+              git fetch --no-tags origin "${BASE_BRANCH}"
+          elif [ "${EVENT_NAME}" = "push" ]; then
+            BASE_REF="HEAD^"
+          else
+            BASE_REF="origin/main"
+          fi
+        fi
+        echo "base=${BASE_REF}" >> "${GITHUB_OUTPUT}"
+
+    - name: Run Aside diff
+      id: diff
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        BASE_REF: ${{ steps.base.outputs.base }}
+        HEAD_REF: ${{ inputs.head }}
+        CONFIG_PATH: ${{ inputs.config }}
+        DIFF_JSON: ${{ runner.temp }}/aside-diff.json
+        COMMENT_FILE: ${{ runner.temp }}/aside-comment.md
+      run: |
+        set -euo pipefail
+        ARGS=(diff --base "${BASE_REF}" --head "${HEAD_REF}" --format pr-comment --output "${COMMENT_FILE}" --json-output "${DIFF_JSON}")
+        if [ -n "${CONFIG_PATH}" ]; then
+          ARGS+=(--config "${CONFIG_PATH}")
+        fi
+        withaside "${ARGS[@]}"
+
+    - name: Read diff metadata
+      id: diffmeta
+      if: ${{ steps.diff.outcome == 'success' }}
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        DIFF_JSON: ${{ runner.temp }}/aside-diff.json
+      run: |
+        set -euo pipefail
+        node - <<'NODE' >> "${GITHUB_OUTPUT}"
+        const fs = require("node:fs");
+        const diff = JSON.parse(fs.readFileSync(process.env.DIFF_JSON, "utf8"));
+        const pii = diff.unclassifiedPii ?? diff.changes.filter((change) => change.kind === "pii-added").length;
+        console.log(`has-changes=${diff.summary.total > 0}`);
+        console.log(`breaking-changes=${diff.summary.breaking}`);
+        console.log(`unclassified-pii=${pii}`);
+        NODE
+
+    - name: Comment on pull request
+      if: ${{ inputs.comment == 'true' && steps.diff.outcome == 'success' && github.event_name == 'pull_request' }}
+      uses: actions/github-script@v7
+      env:
+        COMMENT_FILE: ${{ runner.temp }}/aside-comment.md
+      with:
+        github-token: ${{ inputs.github-token || github.token }}
+        script: |
+          const fs = require("node:fs");
+          const marker = "<!-- aside-schema-diff -->";
+          let body = "";
+          try {
+            body = fs.readFileSync(process.env.COMMENT_FILE, "utf8").trim();
+          } catch {
+            return;
+          }
+          if (!body || !body.includes(marker)) return;
+
+          const issue_number = context.issue.number;
+          const { owner, repo } = context.repo;
+          const comments = await github.paginate(github.rest.issues.listComments, {
+            owner,
+            repo,
+            issue_number,
+            per_page: 100,
+          });
+          const existing = comments.find((comment) => comment.body && comment.body.includes(marker));
+          if (existing) {
+            await github.rest.issues.updateComment({
+              owner,
+              repo,
+              comment_id: existing.id,
+              body,
+            });
+          } else {
+            await github.rest.issues.createComment({
+              owner,
+              repo,
+              issue_number,
+              body,
+            });
+          }
+
+    - name: Enforce schema guardrails
+      if: ${{ always() && steps.diff.outcome == 'success' }}
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        DIFF_JSON: ${{ runner.temp }}/aside-diff.json
+        FAIL_ON_BREAKING: ${{ inputs.fail-on-breaking }}
+        FAIL_ON_PII: ${{ inputs.fail-on-unclassified-pii }}
+      run: |
+        set -euo pipefail
+        node - <<'NODE'
+        const fs = require("node:fs");
+        const diff = JSON.parse(fs.readFileSync(process.env.DIFF_JSON, "utf8"));
+        const pii = diff.unclassifiedPii ?? diff.changes.filter((change) => change.kind === "pii-added").length;
+        const failures = [];
+        if (process.env.FAIL_ON_BREAKING === "true" && diff.summary.breaking > 0) {
+          failures.push(`${diff.summary.breaking} breaking schema change(s)`);
+        }
+        if (process.env.FAIL_ON_PII === "true" && pii > 0) {
+          failures.push(`${pii} new unclassified PII column(s)`);
+        }
+        if (failures.length > 0) {
+          console.error(`Aside schema guardrail failed: ${failures.join("; ")}.`);
+          process.exit(1);
+        }
+        NODE

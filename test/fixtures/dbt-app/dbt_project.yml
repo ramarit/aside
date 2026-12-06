@@ -1,0 +1,8 @@
+name: analytics
+version: "1.0"
+model-paths: ["models"]
+target-path: "target"
+models:
+  analytics:
+    +schema: analytics
+    +materialized: view

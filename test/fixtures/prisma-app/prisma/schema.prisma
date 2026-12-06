@@ -1,0 +1,32 @@
+enum PlanTier {
+  FREE
+  PRO
+  ENTERPRISE
+
+  @@map("plan_tier")
+}
+
+/// Core tenant workspace entity.
+model Organization {
+  id           String   @id @db.Uuid
+  name         String
+  planTier     PlanTier @map("plan_tier") @default(FREE)
+  billingEmail String?  @map("billing_email")
+  createdAt    DateTime @map("created_at") @default(now()) @db.Timestamptz(6)
+
+  users User[]
+
+  @@map("organizations")
+}
+
+model User {
+  id             String     @id @db.Uuid
+  organizationId String     @map("organization_id") @db.Uuid
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  email          String     @unique
+  phoneNumber    String?    @map("phone_number")
+  createdAt      DateTime   @map("created_at") @default(now()) @db.Timestamptz(6)
+
+  @@index([organizationId], map: "users_organization_id_idx")
+  @@map("users")
+}

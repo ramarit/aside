@@ -1,0 +1,11 @@
+query BlogPosts {
+  blogPostCollection {
+    items {
+      title
+      status
+      author {
+        name
+      }
+    }
+  }
+}

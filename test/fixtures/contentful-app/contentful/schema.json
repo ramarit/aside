@@ -1,0 +1,51 @@
+{
+  "contentTypes": [
+    {
+      "sys": { "id": "blogPost" },
+      "name": "Blog Post",
+      "description": "Editorial content.",
+      "fields": [
+        { "id": "title", "name": "Title", "type": "Symbol", "required": true },
+        { "id": "slug", "name": "Slug", "type": "Symbol", "required": true },
+        { "id": "body", "name": "Body", "type": "RichText" },
+        {
+          "id": "status",
+          "name": "Status",
+          "type": "Symbol",
+          "validations": [{ "in": ["draft", "published"] }]
+        },
+        {
+          "id": "author",
+          "name": "Author",
+          "type": "Link",
+          "linkType": "Entry",
+          "validations": [{ "linkContentType": ["author"] }]
+        },
+        {
+          "id": "tags",
+          "name": "Tags",
+          "type": "Array",
+          "items": { "type": "Symbol" }
+        },
+        {
+          "id": "related",
+          "name": "Related",
+          "type": "Array",
+          "items": {
+            "type": "Link",
+            "linkType": "Entry",
+            "validations": [{ "linkContentType": ["blogPost"] }]
+          }
+        }
+      ]
+    },
+    {
+      "sys": { "id": "author" },
+      "name": "Author",
+      "fields": [
+        { "id": "name", "name": "Name", "type": "Symbol", "required": true },
+        { "id": "email", "name": "Email", "type": "Symbol" }
+      ]
+    }
+  ]
+}

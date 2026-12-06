@@ -1,0 +1,57 @@
+# Aside Schema Guard Action
+
+Runs `withaside diff` on a pull request, posts one idempotent comment, and optionally fails the job on breaking changes or new unclassified PII. If the pull request does not touch the schema, the action does not post a comment.
+
+```yaml
+name: Schema guard
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  aside:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: withaside/action@v1
+        with:
+          fail-on-breaking: true
+          fail-on-unclassified-pii: true
+```
+
+For this repository, use `uses: ./action` while testing locally.
+
+## Inputs
+
+| Input | Default | Description |
+| --- | --- | --- |
+| `base` | PR base branch | Git ref to compare against. |
+| `head` | `HEAD` | Working tree or ref to compare. |
+| `config` | auto-detect | Path to `aside.config.json`. |
+| `working-directory` | `.` | Repository subdirectory to analyze. |
+| `comment` | `true` | Set to `false` to skip PR comments. |
+| `fail-on-breaking` | `false` | Fail on breaking schema changes. |
+| `fail-on-unclassified-pii` | `false` | Fail on new unclassified PII. |
+| `version` | `latest` | `withaside` package version to install. |
+| `github-token` | `github.token` | Token used to update the comment. |
+
+## Outputs
+
+- `has-changes`
+- `breaking-changes`
+- `unclassified-pii`
+
+## Notes
+
+- `actions/checkout` should use `fetch-depth: 0` or at least fetch the base branch. The action also attempts a shallow fetch of the PR base branch.
+- The comment is updated in place using the `<!-- aside-schema-diff -->` marker.
+- If the repo includes dbt, breaking changes include a **Downstream Warehouse Impact** section derived from `ref()` lineage and exposures.
+- The action does not call an LLM. Diffing and PII detection are deterministic and offline.
+- Add `pull-requests: write` permission; otherwise GitHub will reject the comment step.
