@@ -112,7 +112,9 @@ export async function enrichWithLlm(
   const client = await createLlmClient(options);
   if (!client) {
     stats.skippedReason = options.config.llm.enabled
-      ? "no LLM API key configured"
+      ? options.config.llm.provider === "auto"
+        ? "no usable LLM provider configured (check API keys or ASIDE_LLM_PROVIDER)"
+        : `provider "${options.config.llm.provider}" is not configured (check its API key, base URL, or model)`
       : "disabled in aside.config.json";
     logger.debug(`LLM enrichment skipped: ${stats.skippedReason}.`);
     return stats;
