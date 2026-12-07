@@ -46,7 +46,12 @@ pnpm audit --prod
 ```
 
 `pnpm qa` runs typecheck, coverage-gated tests, the build, a packed-tarball
-install, and the action script smoke test.
+install, and the action script smoke test. You can also run the release workflow
+as a dry run without publishing:
+
+```bash
+gh workflow run release.yml -f publish=false
+```
 
 Then verify:
 
@@ -107,9 +112,9 @@ npm view withaside@X.Y.Z version dist.integrity
 npm view withaside dist-tags
 ```
 
-7. Promote the action reference in the README to `@vX.Y.Z`. If you later add a
-   moving major tag (`v0`/`v1`), document exactly which immutable release it
-   points to.
+7. Promote the action reference in the README from `@main` to `@vX.Y.Z`. If you
+   later add a moving major tag (`v0`/`v1`), document exactly which immutable
+   release it points to.
 
 ## Rollback
 
