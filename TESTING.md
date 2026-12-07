@@ -58,6 +58,7 @@ Equivalent Prisma, Drizzle, and Supabase fixtures are compared against the same 
 - `test/security.test.ts` — path traversal, symlink escape, HTML/Markdown injection, prototype pollution
 - `test/sync-diff.test.ts` — CLI pipeline, idempotence, init, git worktree diff, config preservation
 - `test/git-refs.test.ts` — detached HEAD, shallow clone, missing refs, and option-injection safety
+- `test/cli.test.ts` — `check` exit codes for clean, breaking, and PII diffs; invalid diff formats
 - `test/action-scripts.test.ts` — GitHub Action metadata outputs and guardrail exit codes
 - `scripts/package-smoke.mjs` — packed tarball install and CLI init
 - `scripts/action-smoke.mjs` — clean/breaking/PII diff plus action script behavior
