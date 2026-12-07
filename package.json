@@ -56,6 +56,7 @@
     "TESTING.md",
     "SECURITY.md",
     "CODE_OF_CONDUCT.md",
+    "SUPPORT.md",
     "CHANGELOG.md",
     "RELEASE.md"
   ],
@@ -66,7 +67,8 @@
     "test:watch": "vitest",
     "coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit",
-    "qa": "pnpm typecheck && pnpm coverage && pnpm build && node scripts/package-smoke.mjs && node scripts/action-smoke.mjs",
+    "lint:package": "publint",
+    "qa": "pnpm typecheck && pnpm coverage && pnpm build && pnpm lint:package && node scripts/package-smoke.mjs && node scripts/action-smoke.mjs",
     "bench": "pnpm build && node scripts/bench.mjs",
     "prepublishOnly": "npm run build"
   },
@@ -84,6 +86,7 @@
   "devDependencies": {
     "@types/node": "^26.6.11",
     "@vitest/coverage-v8": "5.1.2",
+    "publint": "0.3.25",
     "tsup": "^9.0.0",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",

@@ -9,6 +9,7 @@ pnpm typecheck     # strict TypeScript
 pnpm test          # Vitest suite
 pnpm coverage      # Vitest with enforced coverage thresholds
 pnpm build         # tsup CLI + library bundles
+pnpm lint:package  # publint package exports/files check (after build)
 pnpm qa            # typecheck + coverage + build + package/action smoke tests
 pnpm bench         # local performance benchmark (build first)
 ```
@@ -56,6 +57,7 @@ Equivalent Prisma, Drizzle, and Supabase fixtures are compared against the same 
 - `test/mcp.test.ts` — entity context, downstream impact, PII inventory, source-of-truth ranking
 - `test/security.test.ts` — path traversal, symlink escape, HTML/Markdown injection, prototype pollution
 - `test/sync-diff.test.ts` — CLI pipeline, idempotence, init, git worktree diff, config preservation
+- `test/git-refs.test.ts` — detached HEAD, shallow clone, missing refs, and option-injection safety
 - `test/action-scripts.test.ts` — GitHub Action metadata outputs and guardrail exit codes
 - `scripts/package-smoke.mjs` — packed tarball install and CLI init
 - `scripts/action-smoke.mjs` — clean/breaking/PII diff plus action script behavior

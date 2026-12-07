@@ -364,7 +364,7 @@ pnpm bench
 
 Requires Node 22+ and pnpm. Fixture repositories under `test/fixtures/` cover Prisma, Drizzle, Supabase, Sanity, Contentful, multi-source, and dbt schemas.
 
-See [`CONTRIBUTING.md`](CONTRIBUTING.md), [`TESTING.md`](TESTING.md), [`SECURITY.md`](SECURITY.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md), [`CHANGELOG.md`](CHANGELOG.md), and [`RELEASE.md`](RELEASE.md).
+See [`CONTRIBUTING.md`](CONTRIBUTING.md), [`TESTING.md`](TESTING.md), [`SECURITY.md`](SECURITY.md), [`SUPPORT.md`](SUPPORT.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md), [`CHANGELOG.md`](CHANGELOG.md), and [`RELEASE.md`](RELEASE.md).
 
 ## License
 

@@ -41,6 +41,7 @@ jobs:
         if: matrix.node-version != 22
         run: pnpm test
       - run: pnpm build
+      - run: pnpm lint:package
       - run: node scripts/package-smoke.mjs
       - run: node scripts/action-smoke.mjs
 
@@ -70,5 +71,6 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      - run: pnpm lint:package
       - run: node scripts/package-smoke.mjs
       - run: node scripts/action-smoke.mjs
