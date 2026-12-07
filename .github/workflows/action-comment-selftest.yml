@@ -1,0 +1,57 @@
+name: Action comment self-test
+
+on:
+  pull_request:
+    paths:
+      - "test/action-comment-trigger.txt"
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  comment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+
+      - name: Pack local CLI
+        id: pack
+        run: |
+          set -euo pipefail
+          tarball="$(npm pack --silent | tail -n 1)"
+          echo "tarball=${GITHUB_WORKSPACE}/${tarball}" >> "${GITHUB_OUTPUT}"
+
+      - name: Create fixture repository with a breaking change
+        run: |
+          set -euo pipefail
+          repo="${RUNNER_TEMP}/aside-comment-fixture"
+          cp -R test/fixtures/supabase-app "${repo}"
+          git -C "${repo}" init
+          git -C "${repo}" config user.name "Aside Comment Self Test"
+          git -C "${repo}" config user.email "comment-selftest@example.com"
+          git -C "${repo}" add .
+          git -C "${repo}" commit -m "initial schema"
+          cat > "${repo}/supabase/migrations/20260101000001_change.sql" <<'SQL'
+          ALTER TABLE users DROP COLUMN phone_number;
+          ALTER TABLE users ADD COLUMN last_ip inet;
+          SQL
+
+      - name: Run action with comment enabled
+        uses: ./action
+        with:
+          base: HEAD
+          working-directory: ${{ runner.temp }}/aside-comment-fixture
+          package: ${{ steps.pack.outputs.tarball }}
+          comment: true
