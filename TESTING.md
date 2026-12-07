@@ -79,6 +79,7 @@ Equivalent Prisma, Drizzle, and Supabase fixtures are compared against the same 
 4. `pnpm build`
 5. `node scripts/package-smoke.mjs`
 6. `node scripts/action-smoke.mjs`
+7. A macOS smoke job runs the same suite without coverage on Node 22.
 
 The package smoke test packs the CLI, installs the tarball into a temp project,
 runs `withaside init`, and verifies generated tables. The action smoke test
