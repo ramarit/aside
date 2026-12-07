@@ -1,5 +1,9 @@
 # Aside
 
+[![CI](https://github.com/ramarit/aside/actions/workflows/ci.yml/badge.svg)](https://github.com/ramarit/aside/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/ramarit/aside/actions/workflows/codeql.yml/badge.svg)](https://github.com/ramarit/aside/actions/workflows/codeql.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 **Your database, CMS, and warehouse schemas — explained, guarded, and kept fresh.**
 
 Aside is a Git-native metadata and schema guardrail tool for engineering teams and their AI coding agents. It reads your repository, not production rows: Postgres, Supabase, Prisma, Drizzle, Sanity, Contentful, dbt, and a read-only Snowflake metadata connector.
@@ -238,7 +242,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: withaside/action@v1
+      - uses: ramarit/aside/action@main
         with:
           fail-on-breaking: true
           fail-on-unclassified-pii: true

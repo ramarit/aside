@@ -7,8 +7,9 @@ Aside is tested in layers, from deterministic unit tests to packaged-CLI smoke t
 ```bash
 pnpm typecheck     # strict TypeScript
 pnpm test          # Vitest suite
+pnpm coverage      # Vitest with enforced coverage thresholds
 pnpm build         # tsup CLI + library bundles
-pnpm qa            # typecheck + tests + build + packed-package smoke test
+pnpm qa            # typecheck + coverage + build + packed-package smoke test
 pnpm bench         # local performance benchmark (build first)
 ```
 
@@ -101,7 +102,7 @@ Recent smoke results:
 
 ## Known gaps
 
-- No enforced coverage threshold yet.
+- Coverage thresholds are intentionally modest while the parser surface expands: 70% statements, 75% lines, 55% branches, 80% functions. Raise them as coverage improves.
 - No browser/UI tests; this is a CLI/library.
 - The GitHub Action is validated by YAML parsing and the packaged CLI smoke test, not by a live PR comment in CI.
 - External provider APIs are contract-tested with fakes; live API tests are opt-in because they need credentials.
