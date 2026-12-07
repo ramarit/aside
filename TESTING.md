@@ -115,6 +115,6 @@ Recent smoke results:
 
 - Coverage thresholds are intentionally modest while the parser surface expands: 70% statements, 74% lines, 55% branches, 80% functions. Raise them as coverage improves.
 - No browser/UI tests; this is a CLI/library.
-- The composite action is exercised by `.github/workflows/action-selftest.yml` against a packed local CLI and a real fixture repository. The live PR comment path still needs a sandbox-repository run with a write token.
+- The composite action is exercised by `.github/workflows/action-selftest.yml` against a packed local CLI and a real fixture repository. A same-repository PR run also verified one idempotent comment and an update-in-place rerun; fork PR behavior still needs a sandbox with a write-capable token.
 - External provider APIs are contract-tested with fakes; live API tests are opt-in because they need credentials.
 - Fuzzing, mutation testing, and a Windows CI job are not set up yet.

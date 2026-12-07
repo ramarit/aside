@@ -65,6 +65,8 @@ Then verify:
 - [ ] The `Action self-test` workflow passes. It packs the local CLI, runs the
       composite action on a clean fixture, detects breaking/PII changes, and
       verifies the guardrail exits non-zero.
+- [ ] A same-repository PR run posts one Aside comment and a rerun updates it
+      in place. Fork PRs need a separate sandbox with a write-capable token.
 - [ ] The README quickstart and action examples are copy-paste correct.
 - [ ] `CHANGELOG.md` describes the release and any known limitations.
 - [ ] `SECURITY.md` and supported-version expectations are current.
