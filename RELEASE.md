@@ -45,9 +45,9 @@ pnpm qa
 pnpm audit --prod
 ```
 
-`pnpm qa` runs typecheck, coverage-gated tests, the build, a packed-tarball
-install, and the action script smoke test. You can also run the release workflow
-as a dry run without publishing:
+`pnpm qa` runs typecheck, coverage-gated tests, the build, publint, a
+packed-tarball install, and the action script smoke test. You can also run the
+release workflow as a dry run without publishing:
 
 ```bash
 gh workflow run release.yml -f publish=false
@@ -75,7 +75,8 @@ Then verify:
 
 1. Set `package.json` `version` to `X.Y.Z-rc.N`.
 2. Commit and push `main`.
-3. Run the `Release` workflow manually with `publish: true`.
+3. Run the `Release` workflow manually with `publish: true`. It also uploads the
+   packed tarball as a workflow artifact.
 4. Verify the npm dist-tag:
 
 ```bash
@@ -108,8 +109,9 @@ git tag -a vX.Y.Z -m "vX.Y.Z"
 git push origin vX.Y.Z
 ```
 
-5. The `Release` workflow publishes with `--provenance --access public`, then
-   creates the GitHub release from generated notes.
+5. The `Release` workflow publishes with `--provenance --access public`, uploads
+   the packed tarball, then creates the GitHub release from generated notes and
+   attaches the tarball as a release asset.
 6. Verify:
 
 ```bash
