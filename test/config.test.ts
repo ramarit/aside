@@ -73,7 +73,7 @@ describe("config", () => {
     await writeFile(
       join(rootDir, "aside.config.json"),
       JSON.stringify({
-        $schema: "https://withaside.com/schema/config.v1.json",
+        $schema: "https://raw.githubusercontent.com/ramarit/aside/main/schema/config.v1.json",
         source: "prisma",
         paths: { prisma: "db/schema.prisma" },
         output: { markdown: "docs/SCHEMA.md", json: ".aside/schema.json" },

@@ -1,0 +1,107 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the current package version to npm
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  id-token: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Verify release tag matches package version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME#v}"
+          version="$(node -p 'require("./package.json").version')"
+          if [ "${tag}" != "${version}" ]; then
+            echo "Tag v${tag} does not match package.json version ${version}" >&2
+            exit 1
+          fi
+
+      - run: pnpm qa
+
+      - name: Determine npm dist-tag
+        id: npm-tag
+        run: |
+          set -euo pipefail
+          version="$(node -p 'require("./package.json").version')"
+          if [[ "${version}" == *-* ]]; then
+            echo "tag=next" >> "${GITHUB_OUTPUT}"
+            echo "prerelease=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "tag=latest" >> "${GITHUB_OUTPUT}"
+            echo "prerelease=false" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: Ensure npm supports trusted publishing
+        run: npm install -g npm@latest
+
+      - name: Detect npm authentication
+        id: npm-auth
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -n "${NPM_TOKEN}" ]; then
+            echo "mode=token" >> "${GITHUB_OUTPUT}"
+          else
+            echo "mode=trusted" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: Publish with npm trusted publishing
+        if: ${{ steps.npm-auth.outputs.mode == 'trusted' && (startsWith(github.ref, 'refs/tags/v') || inputs.publish) }}
+        run: npm publish --provenance --access public --tag "${{ steps.npm-tag.outputs.tag }}"
+
+      - name: Publish with NPM_TOKEN
+        if: ${{ steps.npm-auth.outputs.mode == 'token' && (startsWith(github.ref, 'refs/tags/v') || inputs.publish) }}
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
+          printf '//registry.npmjs.org/:_authToken=%s\n' "${NODE_AUTH_TOKEN}" > "${HOME}/.npmrc"
+          npm publish --provenance --access public --tag "${{ steps.npm-tag.outputs.tag }}"
+          rm -f "${HOME}/.npmrc"
+
+      - name: Create GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRERELEASE: ${{ steps.npm-tag.outputs.prerelease }}
+        run: |
+          set -euo pipefail
+          args=(--generate-notes --title "${GITHUB_REF_NAME}" --verify-tag)
+          if [ "${PRERELEASE}" = "true" ]; then
+            args+=(--prerelease)
+          fi
+          gh release create "${GITHUB_REF_NAME}" "${args[@]}"

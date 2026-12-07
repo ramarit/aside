@@ -168,7 +168,7 @@ GRANT USAGE ON DATABASE ANALYTICS TO ROLE ASIDE_METADATA_READER;
 
 ```json
 {
-  "$schema": "https://withaside.com/schema/config.v1.json",
+  "$schema": "https://raw.githubusercontent.com/ramarit/aside/main/schema/config.v1.json",
   "source": "auto",
   "paths": {
     "prisma": "prisma/schema.prisma",
@@ -244,6 +244,7 @@ jobs:
 
       - uses: ramarit/aside/action@main
         with:
+          version: 0.1.0
           fail-on-breaking: true
           fail-on-unclassified-pii: true
 ```
@@ -251,6 +252,8 @@ jobs:
 - Zero schema changes → no comment.
 - Schema changes → one comment, updated in place via `<!-- aside-schema-diff -->`.
 - Breaking changes include affected app files and downstream dbt models.
+- Comments on fork pull requests are skipped by default because GitHub gives `pull_request` runs a read-only token. Set `comment-on-forks: true` only when you provide a token that can write to the base repository.
+- Pin the action to a release tag or commit SHA, and pin the `version` input for reproducible installs.
 
 See [`action/README.md`](action/README.md).
 
@@ -305,14 +308,13 @@ No production row access, no hosted dashboard in the OSS package, no MySQL/SQLit
 
 ```bash
 pnpm install
-pnpm test
-pnpm typecheck
-pnpm build
+pnpm qa       # typecheck + coverage + build + package/action smoke tests
+pnpm bench
 ```
 
 Requires Node 22+ and pnpm. Fixture repositories under `test/fixtures/` cover Prisma, Drizzle, Supabase, Sanity, Contentful, multi-source, and dbt schemas.
 
-See [`CONTRIBUTING.md`](CONTRIBUTING.md), [`TESTING.md`](TESTING.md), and [`SECURITY.md`](SECURITY.md).
+See [`CONTRIBUTING.md`](CONTRIBUTING.md), [`TESTING.md`](TESTING.md), [`SECURITY.md`](SECURITY.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md), [`CHANGELOG.md`](CHANGELOG.md), and [`RELEASE.md`](RELEASE.md).
 
 ## License
 

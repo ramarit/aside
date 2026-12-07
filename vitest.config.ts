@@ -7,9 +7,13 @@ export default defineConfig({
     hookTimeout: 30_000,
     coverage: {
       provider: "v8",
-      reporter: ["text", "lcov"],
+      reporter: ["text", "lcov", "json-summary", "html"],
+      reportsDirectory: "coverage",
       include: ["src/**/*.ts"],
-      exclude: ["src/index.ts"],
+      exclude: [
+        "src/index.ts",
+        "src/**/*.d.ts",
+      ],
       thresholds: {
         statements: 70,
         branches: 55,

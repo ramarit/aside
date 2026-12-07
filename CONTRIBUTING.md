@@ -6,9 +6,7 @@ Thanks for helping make database schemas safer and easier to understand.
 
 ```bash
 pnpm install
-pnpm test
-pnpm typecheck
-pnpm build
+pnpm qa       # typecheck + coverage + build + package/action smoke tests
 ```
 
 Requires Node 22+ and pnpm.
@@ -19,7 +17,7 @@ The CI workflow uses `runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}`. After 
 
 The composite GitHub Action also runs on any Linux or macOS runner; callers choose the runner in their own workflow.
 
-Testing strategy and fixtures are documented in [`TESTING.md`](TESTING.md).
+Testing strategy and fixtures are documented in [`TESTING.md`](TESTING.md). Participation is governed by [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
 
 ## Project layout
 

@@ -16,8 +16,8 @@ Please use GitHub's private vulnerability reporting on this repository (Security
 ## GitHub Action
 
 - Requires `pull-requests: write` to create/update the single Aside comment.
-- For pull requests from forks, GitHub may downgrade the token to read-only; comment steps can fail unless the workflow handles that policy.
-- Pin `version` in the action inputs if you want deterministic supply-chain behavior instead of `latest`.
+- For pull requests from forks, GitHub gives the workflow a read-only token. The action skips the comment step by default; set `comment-on-forks: true` only with a write-capable token.
+- The action defaults to the exact CLI version it was tested with. Override `version` only for a tested upgrade; `latest` is non-reproducible.
 - Run the action on a trusted workflow file. Do not execute unreviewed PR code with repository secrets.
 - Third-party runners are supported; the caller chooses the runner and must trust that provider.
 

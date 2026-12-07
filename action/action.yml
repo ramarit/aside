@@ -31,6 +31,10 @@ inputs:
     description: Set to "false" to skip the pull request comment.
     required: false
     default: "true"
+  comment-on-forks:
+    description: Set to "true" to comment on fork PRs. Requires a write-capable github-token.
+    required: false
+    default: "false"
   fail-on-breaking:
     description: Fail the job when breaking schema changes are found.
     required: false
@@ -40,9 +44,9 @@ inputs:
     required: false
     default: "false"
   version:
-    description: withaside package version to install.
+    description: Exact withaside package version to install. Use latest only for non-reproducible installs.
     required: false
-    default: latest
+    default: 0.1.0
 
 outputs:
   has-changes:
@@ -89,7 +93,12 @@ runs:
             git fetch --no-tags --depth=1 origin "+refs/heads/${BASE_BRANCH}:refs/remotes/origin/${BASE_BRANCH}" || \
               git fetch --no-tags origin "${BASE_BRANCH}"
           elif [ "${EVENT_NAME}" = "push" ]; then
-            BASE_REF="HEAD^"
+            if git rev-parse --verify --quiet HEAD^ >/dev/null; then
+              BASE_REF="HEAD^"
+            else
+              # Initial commit: compare the checked-out commit to itself.
+              BASE_REF="HEAD"
+            fi
           else
             BASE_REF="origin/main"
           fi
@@ -118,22 +127,14 @@ runs:
       id: diffmeta
       if: ${{ steps.diff.outcome == 'success' }}
       shell: bash
-      working-directory: ${{ inputs.working-directory }}
       env:
         DIFF_JSON: ${{ runner.temp }}/aside-diff.json
       run: |
         set -euo pipefail
-        node - <<'NODE' >> "${GITHUB_OUTPUT}"
-        const fs = require("node:fs");
-        const diff = JSON.parse(fs.readFileSync(process.env.DIFF_JSON, "utf8"));
-        const pii = diff.unclassifiedPii ?? diff.changes.filter((change) => change.kind === "pii-added").length;
-        console.log(`has-changes=${diff.summary.total > 0}`);
-        console.log(`breaking-changes=${diff.summary.breaking}`);
-        console.log(`unclassified-pii=${pii}`);
-        NODE
+        node "${{ github.action_path }}/scripts/diff-metadata.mjs" "${DIFF_JSON}" >> "${GITHUB_OUTPUT}"
 
     - name: Comment on pull request
-      if: ${{ inputs.comment == 'true' && steps.diff.outcome == 'success' && github.event_name == 'pull_request' }}
+      if: ${{ inputs.comment == 'true' && steps.diff.outcome == 'success' && github.event_name == 'pull_request' && (github.event.pull_request.head.repo.full_name == github.repository || inputs.comment-on-forks == 'true') }}
       uses: actions/github-script@v9
       env:
         COMMENT_FILE: ${{ runner.temp }}/aside-comment.md
@@ -178,26 +179,10 @@ runs:
     - name: Enforce schema guardrails
       if: ${{ always() && steps.diff.outcome == 'success' }}
       shell: bash
-      working-directory: ${{ inputs.working-directory }}
       env:
         DIFF_JSON: ${{ runner.temp }}/aside-diff.json
         FAIL_ON_BREAKING: ${{ inputs.fail-on-breaking }}
         FAIL_ON_PII: ${{ inputs.fail-on-unclassified-pii }}
       run: |
         set -euo pipefail
-        node - <<'NODE'
-        const fs = require("node:fs");
-        const diff = JSON.parse(fs.readFileSync(process.env.DIFF_JSON, "utf8"));
-        const pii = diff.unclassifiedPii ?? diff.changes.filter((change) => change.kind === "pii-added").length;
-        const failures = [];
-        if (process.env.FAIL_ON_BREAKING === "true" && diff.summary.breaking > 0) {
-          failures.push(`${diff.summary.breaking} breaking schema change(s)`);
-        }
-        if (process.env.FAIL_ON_PII === "true" && pii > 0) {
-          failures.push(`${pii} new unclassified PII column(s)`);
-        }
-        if (failures.length > 0) {
-          console.error(`Aside schema guardrail failed: ${failures.join("; ")}.`);
-          process.exit(1);
-        }
-        NODE
+        node "${{ github.action_path }}/scripts/enforce.mjs" "${DIFF_JSON}"

@@ -1,0 +1,72 @@
+name: Bug report
+description: Report a reproducible problem with the CLI, parser, or GitHub Action.
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a problem. Please remove secrets and private schema names before posting logs or config.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear description of the problem and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Reproduction
+      description: Minimal commands, config, and fixture or repository shape that reproduce the issue.
+      placeholder: |
+        npx withaside diff --base origin/main --format json
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: Schema source
+      options:
+        - Prisma
+        - Drizzle
+        - SQL migrations / Supabase
+        - Sanity
+        - Contentful
+        - dbt
+        - Snowflake
+        - Multiple sources
+        - Other / not sure
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Aside version
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: node
+    attributes:
+      label: Node version and OS
+      placeholder: Node 22.18.0, macOS 15
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant output
+      description: Include `--debug` output if useful. Remove secrets first.
+      render: shell
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I removed secrets, tokens, and private schema data from this report.
+          required: true
+        - label: I searched existing issues for the same problem.
+          required: true

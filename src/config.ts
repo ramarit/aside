@@ -6,7 +6,8 @@ import { assertRealFileInside, resolveInside } from "./util/paths.js";
 import type { Logger } from "./util/logger.js";
 import { silentLogger } from "./util/logger.js";
 
-export const CONFIG_SCHEMA_URL = "https://withaside.com/schema/config.v1.json";
+export const CONFIG_SCHEMA_URL =
+  "https://raw.githubusercontent.com/ramarit/aside/main/schema/config.v1.json";
 
 export type LlmProvider = "auto" | "gemini" | "anthropic" | "openai";
 

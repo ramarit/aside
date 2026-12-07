@@ -22,11 +22,12 @@ jobs:
 
       - uses: ramarit/aside/action@main
         with:
+          version: 0.1.0
           fail-on-breaking: true
           fail-on-unclassified-pii: true
 ```
 
-For this repository, use `uses: ./action` while testing locally. The published action installs the `withaside` CLI from npm, so the selected `version` must exist on npm.
+For this repository, use `uses: ./action` while testing locally. The published action installs the `withaside` CLI from npm, so the selected `version` must exist on npm. Pin a release tag or commit SHA in production.
 
 ## Inputs
 
@@ -37,9 +38,10 @@ For this repository, use `uses: ./action` while testing locally. The published a
 | `config` | auto-detect | Path to `aside.config.json`. |
 | `working-directory` | `.` | Repository subdirectory to analyze. |
 | `comment` | `true` | Set to `false` to skip PR comments. |
+| `comment-on-forks` | `false` | Allow commenting on fork PRs when a write-capable `github-token` is supplied. |
 | `fail-on-breaking` | `false` | Fail on breaking schema changes. |
 | `fail-on-unclassified-pii` | `false` | Fail on new unclassified PII. |
-| `version` | `latest` | `withaside` package version to install. |
+| `version` | `0.1.0` | Exact `withaside` package version to install. Set `latest` only if you accept non-reproducible installs. |
 | `github-token` | `github.token` | Token used to update the comment. |
 
 ## Outputs
@@ -55,4 +57,6 @@ For this repository, use `uses: ./action` while testing locally. The published a
 - If the repo includes dbt, breaking changes include a **Downstream Warehouse Impact** section derived from `ref()` lineage and exposures.
 - The action does not call an LLM. Diffing and PII detection are deterministic and offline.
 - Add `pull-requests: write` permission; otherwise GitHub will reject the comment step.
+- Fork PRs use a read-only `GITHUB_TOKEN`. The comment step is skipped for forks by default; set `comment-on-forks: true` only with a write-capable token.
+- `version` defaults to the CLI release tested with this action. Override it only when you have tested the combination.
 - The action is compatible with third-party GitHub Actions runners (Blacksmith, Depot, RunsOn, BuildJet, Namespace, etc.). The caller selects the runner in `runs-on`; no action configuration is needed. Use a Linux runner for the fewest surprises.

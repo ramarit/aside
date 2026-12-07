@@ -18,6 +18,10 @@ jobs:
     # (Blacksmith, Depot, RunsOn, BuildJet, Namespace, etc.).
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [22, 24]
     steps:
       - uses: actions/checkout@v7
 
@@ -25,11 +29,25 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: ${{ matrix.node-version }}
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
-      - run: pnpm coverage
+      - name: Test with coverage
+        if: matrix.node-version == 22
+        run: pnpm coverage
+      - name: Test
+        if: matrix.node-version != 22
+        run: pnpm test
       - run: pnpm build
       - run: node scripts/package-smoke.mjs
+      - run: node scripts/action-smoke.mjs
+
+      - name: Upload coverage
+        if: always() && matrix.node-version == 22
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage/
+          retention-days: 7

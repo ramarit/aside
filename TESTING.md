@@ -9,7 +9,7 @@ pnpm typecheck     # strict TypeScript
 pnpm test          # Vitest suite
 pnpm coverage      # Vitest with enforced coverage thresholds
 pnpm build         # tsup CLI + library bundles
-pnpm qa            # typecheck + coverage + build + packed-package smoke test
+pnpm qa            # typecheck + coverage + build + package/action smoke tests
 pnpm bench         # local performance benchmark (build first)
 ```
 
@@ -55,6 +55,9 @@ Equivalent Prisma, Drizzle, and Supabase fixtures are compared against the same 
 - `test/mcp.test.ts` — entity context, downstream impact, PII inventory, source-of-truth ranking
 - `test/security.test.ts` — path traversal, symlink escape, HTML/Markdown injection, prototype pollution
 - `test/sync-diff.test.ts` — CLI pipeline, idempotence, init, git worktree diff, config preservation
+- `test/action-scripts.test.ts` — GitHub Action metadata outputs and guardrail exit codes
+- `scripts/package-smoke.mjs` — packed tarball install and CLI init
+- `scripts/action-smoke.mjs` — clean/breaking/PII diff plus action script behavior
 
 ## Isolation rules
 
@@ -71,11 +74,15 @@ Equivalent Prisma, Drizzle, and Supabase fixtures are compared against the same 
 
 1. `pnpm install --frozen-lockfile`
 2. `pnpm typecheck`
-3. `pnpm test`
+3. `pnpm test:coverage` on Node 22; `pnpm test` on Node 24
 4. `pnpm build`
 5. `node scripts/package-smoke.mjs`
+6. `node scripts/action-smoke.mjs`
 
-The package smoke test packs the CLI, installs the tarball into a temp project, runs `withaside init`, and verifies generated tables.
+The package smoke test packs the CLI, installs the tarball into a temp project,
+runs `withaside init`, and verifies generated tables. The action smoke test
+runs a real git diff through the built CLI, then exercises the action metadata
+and guardrail scripts for clean, breaking, and PII changes.
 
 ## Third-party runners
 
@@ -102,8 +109,8 @@ Recent smoke results:
 
 ## Known gaps
 
-- Coverage thresholds are intentionally modest while the parser surface expands: 70% statements, 75% lines, 55% branches, 80% functions. Raise them as coverage improves.
+- Coverage thresholds are intentionally modest while the parser surface expands: 70% statements, 74% lines, 55% branches, 80% functions. Raise them as coverage improves.
 - No browser/UI tests; this is a CLI/library.
-- The GitHub Action is validated by YAML parsing and the packaged CLI smoke test, not by a live PR comment in CI.
+- The GitHub Action logic is covered by script and diff smoke tests, but a live PR comment still needs a sandbox-repository run.
 - External provider APIs are contract-tested with fakes; live API tests are opt-in because they need credentials.
-- Fuzzing and mutation testing are not set up yet.
+- Fuzzing, mutation testing, and a Windows CI job are not set up yet.
