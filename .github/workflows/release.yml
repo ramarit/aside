@@ -80,11 +80,11 @@ jobs:
           fi
 
       - name: Publish with npm trusted publishing
-        if: ${{ steps.npm-auth.outputs.mode == 'trusted' && (startsWith(github.ref, 'refs/tags/v') || inputs.publish) }}
+        if: ${{ steps.npm-auth.outputs.mode == 'trusted' && (startsWith(github.ref, 'refs/tags/v') || github.event.inputs.publish == 'true') }}
         run: npm publish --provenance --access public --tag "${{ steps.npm-tag.outputs.tag }}"
 
       - name: Publish with NPM_TOKEN
-        if: ${{ steps.npm-auth.outputs.mode == 'token' && (startsWith(github.ref, 'refs/tags/v') || inputs.publish) }}
+        if: ${{ steps.npm-auth.outputs.mode == 'token' && (startsWith(github.ref, 'refs/tags/v') || github.event.inputs.publish == 'true') }}
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
