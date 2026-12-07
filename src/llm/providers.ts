@@ -237,16 +237,22 @@ function resolveBaseUrl(
   env: NodeJS.ProcessEnv,
 ): string | undefined {
   const configured = firstEnv(definition.baseUrlEnv ?? [], env);
-  if (configured) return configured.replace(/\/+$/, "");
+  if (configured) return stripTrailingSlashes(configured);
   if (definition.id === "ollama" && env.OLLAMA_HOST) {
-    const host = (
+    const host = stripTrailingSlashes(
       env.OLLAMA_HOST.startsWith("http")
         ? env.OLLAMA_HOST
-        : `http://${env.OLLAMA_HOST}`
-    ).replace(/\/+$/, "");
+        : `http://${env.OLLAMA_HOST}`,
+    );
     return host.endsWith("/v1") ? host : `${host}/v1`;
   }
-  return definition.baseUrl?.replace(/\/+$/, "");
+  return definition.baseUrl ? stripTrailingSlashes(definition.baseUrl) : undefined;
+}
+
+function stripTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value.charCodeAt(end - 1) === 47) end -= 1;
+  return value.slice(0, end);
 }
 
 function firstEnv(keys: string[], env: NodeJS.ProcessEnv): string | undefined {
