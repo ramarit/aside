@@ -24,3 +24,5 @@ Please use GitHub's private vulnerability reporting on this repository (Security
 ## Supported versions
 
 Security fixes are provided for the latest `0.x` release. This project is pre-1.0 and the IR/CLI may evolve.
+
+Dependabot security updates, secret scanning, and push protection are enabled on the canonical repository. CodeQL runs on pushes, pull requests, and a weekly schedule.

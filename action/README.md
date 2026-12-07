@@ -20,13 +20,13 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: withaside/action@v1
+      - uses: ramarit/aside/action@main
         with:
           fail-on-breaking: true
           fail-on-unclassified-pii: true
 ```
 
-For this repository, use `uses: ./action` while testing locally.
+For this repository, use `uses: ./action` while testing locally. The published action installs the `withaside` CLI from npm, so the selected `version` must exist on npm.
 
 ## Inputs
 
