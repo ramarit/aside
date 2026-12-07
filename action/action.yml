@@ -47,6 +47,10 @@ inputs:
     description: Exact withaside package version to install. Use latest only for non-reproducible installs.
     required: false
     default: 0.1.0
+  package:
+    description: npm package name or local tarball path to install. Advanced use for mirrors and self-tests.
+    required: false
+    default: withaside
 
 outputs:
   has-changes:
@@ -71,10 +75,15 @@ runs:
       shell: bash
       working-directory: ${{ inputs.working-directory }}
       env:
+        ASIDE_PACKAGE: ${{ inputs.package }}
         ASIDE_VERSION: ${{ inputs.version }}
       run: |
         set -euo pipefail
-        npm install -g --no-fund --no-audit "withaside@${ASIDE_VERSION}"
+        if [ -f "${ASIDE_PACKAGE}" ]; then
+          npm install -g --no-fund --no-audit "${ASIDE_PACKAGE}"
+        else
+          npm install -g --no-fund --no-audit "${ASIDE_PACKAGE}@${ASIDE_VERSION}"
+        fi
 
     - name: Resolve base ref
       id: base

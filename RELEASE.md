@@ -62,6 +62,9 @@ Then verify:
 - [ ] `pnpm bench` is within the expected range; add a large real repository if
       parser performance changed.
 - [ ] The action scripts pass `test/action-scripts.test.ts`.
+- [ ] The `Action self-test` workflow passes. It packs the local CLI, runs the
+      composite action on a clean fixture, detects breaking/PII changes, and
+      verifies the guardrail exits non-zero.
 - [ ] The README quickstart and action examples are copy-paste correct.
 - [ ] `CHANGELOG.md` describes the release and any known limitations.
 - [ ] `SECURITY.md` and supported-version expectations are current.

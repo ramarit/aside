@@ -42,6 +42,7 @@ For this repository, use `uses: ./action` while testing locally. The published a
 | `fail-on-breaking` | `false` | Fail on breaking schema changes. |
 | `fail-on-unclassified-pii` | `false` | Fail on new unclassified PII. |
 | `version` | `0.1.0` | Exact `withaside` package version to install. Set `latest` only if you accept non-reproducible installs. |
+| `package` | `withaside` | Package name or local tarball path. Advanced use for mirrors and self-tests. |
 | `github-token` | `github.token` | Token used to update the comment. |
 
 ## Outputs
@@ -59,4 +60,5 @@ For this repository, use `uses: ./action` while testing locally. The published a
 - Add `pull-requests: write` permission; otherwise GitHub will reject the comment step.
 - Fork PRs use a read-only `GITHUB_TOKEN`. The comment step is skipped for forks by default; set `comment-on-forks: true` only with a write-capable token.
 - `version` defaults to the CLI release tested with this action. Override it only when you have tested the combination.
+- `package` is normally left as `withaside`. For a private mirror or CI self-test, pass a local `.tgz` path; the action installs that file instead of fetching from npm.
 - The action is compatible with third-party GitHub Actions runners (Blacksmith, Depot, RunsOn, BuildJet, Namespace, etc.). The caller selects the runner in `runs-on`; no action configuration is needed. Use a Linux runner for the fewest surprises.

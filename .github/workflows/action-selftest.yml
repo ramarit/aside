@@ -1,0 +1,122 @@
+name: Action self-test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "action/**"
+      - "src/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "test/fixtures/supabase-app/**"
+      - ".github/workflows/action-selftest.yml"
+  pull_request:
+    paths:
+      - "action/**"
+      - "src/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "test/fixtures/supabase-app/**"
+      - ".github/workflows/action-selftest.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: action-selftest-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  selftest:
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+
+      - name: Pack local CLI
+        id: pack
+        run: |
+          set -euo pipefail
+          tarball="$(npm pack --silent | tail -n 1)"
+          test -n "${tarball}"
+          echo "tarball=${GITHUB_WORKSPACE}/${tarball}" >> "${GITHUB_OUTPUT}"
+
+      - name: Create fixture repository
+        run: |
+          set -euo pipefail
+          repo="${GITHUB_WORKSPACE}/.action-selftest/repo"
+          mkdir -p "$(dirname "${repo}")"
+          cp -R test/fixtures/supabase-app "${repo}"
+          git -C "${repo}" init
+          git -C "${repo}" config user.name "Aside Action Self Test"
+          git -C "${repo}" config user.email "action-selftest@example.com"
+          git -C "${repo}" add .
+          git -C "${repo}" commit -m "initial schema"
+
+      - name: Run action on a clean diff
+        id: clean
+        uses: ./action
+        with:
+          base: HEAD
+          working-directory: ${{ github.workspace }}/.action-selftest/repo
+          package: ${{ steps.pack.outputs.tarball }}
+          comment: false
+
+      - name: Assert clean output
+        run: |
+          set -euo pipefail
+          test "${{ steps.clean.outputs.has-changes }}" = "false"
+          test "${{ steps.clean.outputs.breaking-changes }}" = "0"
+          test "${{ steps.clean.outputs.unclassified-pii }}" = "0"
+
+      - name: Add a breaking and PII change
+        run: |
+          set -euo pipefail
+          cat > "${{ github.workspace }}/.action-selftest/repo/supabase/migrations/20260101000001_change.sql" <<'SQL'
+          ALTER TABLE users DROP COLUMN phone_number;
+          ALTER TABLE users ADD COLUMN last_ip inet;
+          SQL
+
+      - name: Run action in advisory mode
+        id: changed
+        uses: ./action
+        with:
+          base: HEAD
+          working-directory: ${{ github.workspace }}/.action-selftest/repo
+          package: ${{ steps.pack.outputs.tarball }}
+          comment: false
+
+      - name: Assert detected changes
+        run: |
+          set -euo pipefail
+          test "${{ steps.changed.outputs.has-changes }}" = "true"
+          test "${{ steps.changed.outputs.breaking-changes }}" -ge 1
+          test "${{ steps.changed.outputs.unclassified-pii }}" -ge 1
+
+      - name: Run action with breaking guard
+        id: guarded
+        continue-on-error: true
+        uses: ./action
+        with:
+          base: HEAD
+          working-directory: ${{ github.workspace }}/.action-selftest/repo
+          package: ${{ steps.pack.outputs.tarball }}
+          comment: false
+          fail-on-breaking: true
+
+      - name: Assert guardrail failed
+        if: steps.guarded.outcome != 'failure'
+        run: |
+          echo "Expected the breaking-change guardrail to fail the action." >&2
+          exit 1
