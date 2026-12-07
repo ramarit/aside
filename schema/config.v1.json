@@ -76,7 +76,16 @@
             "auto",
             "gemini",
             "anthropic",
-            "openai"
+            "openai",
+            "openrouter",
+            "opencode",
+            "qwen",
+            "kimi",
+            "grok",
+            "ollama",
+            "lmstudio",
+            "vllm",
+            "openai-compatible"
           ]
         },
         "model": {

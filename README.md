@@ -64,7 +64,57 @@ npx withaside sync --contentful-live
 npx withaside sync --dbt-descriptions
 ```
 
-Without a `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`, or `OPENAI_API_KEY`, sync stays fully deterministic and makes zero network calls. LLM results are cached in `.aside/cache.json` (gitignored).
+Without an LLM API key, sync stays fully deterministic and makes zero network calls. LLM results are cached in `.aside/cache.json` (gitignored).
+
+### LLM providers
+
+| Provider | Env key | Default model |
+| --- | --- | --- |
+| Google Gemini | `GEMINI_API_KEY` | `gemini-2.5-flash` |
+| Anthropic | `ANTHROPIC_API_KEY` | `claude-haiku-4-5` |
+| OpenAI | `OPENAI_API_KEY` | `gpt-4o-mini` |
+| OpenRouter | `OPENROUTER_API_KEY` | `openrouter/auto` |
+| OpenCode Console | `OPENCODE_API_KEY` | `deepseek-v4.1-flash-free` |
+| Qwen / DashScope | `DASHSCOPE_API_KEY` or `QWEN_API_KEY` | `qwen-plus` |
+| Kimi / Moonshot | `MOONSHOT_API_KEY` or `KIMI_API_KEY` | `kimi-k3.1-pro` |
+| xAI Grok | `XAI_API_KEY` or `GROK_API_KEY` | `grok-4.7` |
+| Ollama (local) | none | `llama3.2` |
+| LM Studio (local) | none | `local-model` |
+| vLLM (local) | none | `local-model` |
+| Any OpenAI-compatible server | optional | set via config/env |
+
+Auto-selection order is Gemini → Anthropic → OpenAI → OpenCode → Qwen → Kimi → Grok → OpenRouter. Local providers are **never auto-selected**; set `llm.provider` explicitly.
+
+```json
+{
+  "llm": {
+    "enabled": true,
+    "provider": "ollama",
+    "model": "qwen2.5-coder:7b"
+  }
+}
+```
+
+```json
+{
+  "llm": {
+    "enabled": true,
+    "provider": "openai-compatible",
+    "model": "llama-local"
+  }
+}
+```
+
+Local/generic endpoints:
+
+| Runtime | Default base URL | Env override |
+| --- | --- | --- |
+| Ollama | `http://127.0.0.1:11434/v1` | `OLLAMA_BASE_URL`, `OLLAMA_HOST`, `OLLAMA_MODEL` |
+| LM Studio | `http://127.0.0.1:1234/v1` | `LMSTUDIO_BASE_URL`, `LMSTUDIO_MODEL` |
+| vLLM | `http://127.0.0.1:8000/v1` | `VLLM_BASE_URL`, `VLLM_MODEL` |
+| Generic | none | `OPENAI_COMPATIBLE_BASE_URL`, `OPENAI_COMPATIBLE_MODEL`, `OPENAI_COMPATIBLE_API_KEY` |
+
+`ASIDE_LLM_PROVIDER` can force a provider in auto mode. Provider-specific base/model env overrides are available for every cloud provider (for example `OPENROUTER_MODEL`, `OPENROUTER_BASE_URL`, `DASHSCOPE_BASE_URL`, `MOONSHOT_MODEL`, `XAI_MODEL`).
 
 `--contentful-live` (or `CONTENTFUL_LIVE=true`) reads the live Contentful content model from the Space API instead of Git exports. It requires a read-only `CONTENTFUL_SPACE_ID` plus `CONTENTFUL_MANAGEMENT_TOKEN` or `CONTENTFUL_DELIVERY_TOKEN`.
 

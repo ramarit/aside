@@ -8,6 +8,7 @@ export * from "./enrich/git-owner.js";
 export * from "./enrich/overrides.js";
 export * from "./diff/engine.js";
 export * from "./llm/client.js";
+export * from "./llm/providers.js";
 export * from "./llm/cache.js";
 export * from "./render/schema-md.js";
 export * from "./render/pr-comment.js";
