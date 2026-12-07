@@ -11,6 +11,7 @@ import type { Logger } from "../util/logger.js";
 import { silentLogger } from "../util/logger.js";
 import { stableStringify, truncate } from "../util/strings.js";
 import { assertRealPathInside } from "../util/paths.js";
+import { resolveLlmProvider, type LlmProviderId, type ResolvedLlmProvider } from "./providers.js";
 
 export interface LlmClientOptions {
   config: AsideConfig;
@@ -19,7 +20,7 @@ export interface LlmClientOptions {
 }
 
 export interface LlmClient {
-  provider: "gemini" | "anthropic" | "openai";
+  provider: LlmProviderId;
   model: string;
   generate(system: string, prompt: string): Promise<string>;
 }
@@ -64,12 +65,6 @@ const llmResultSchema = z.object({
 
 type LlmResult = z.infer<typeof llmResultSchema>;
 
-const DEFAULT_MODELS: Record<LlmClient["provider"], string> = {
-  gemini: "gemini-2.5-flash",
-  anthropic: "claude-3-5-haiku-latest",
-  openai: "gpt-4o-mini",
-};
-
 const SYSTEM_PROMPT = `You are Aside, a concise database documentation assistant.
 Return ONLY strict JSON. Do not wrap it in markdown. Never invent tables or columns.
 Descriptions must be one sentence, concrete, and at most 140 characters.
@@ -81,37 +76,18 @@ export async function createLlmClient(options: LlmClientOptions): Promise<LlmCli
   if (!options.config.llm.enabled) return undefined;
   const env = options.env ?? process.env;
   const fetchImpl = options.fetchImpl ?? fetch;
-  const requested = options.config.llm.provider;
-
-  const candidates: Array<{
-    provider: LlmClient["provider"];
-    key: string | undefined;
-  }> = [
-    { provider: "gemini", key: env.GEMINI_API_KEY },
-    { provider: "anthropic", key: env.ANTHROPIC_API_KEY },
-    { provider: "openai", key: env.OPENAI_API_KEY },
-  ];
-
-  const selected =
-    requested === "auto"
-      ? candidates.find((candidate) => candidate.key)
-      : candidates.find((candidate) => candidate.provider === requested);
-
-  if (!selected?.key) {
-    return undefined;
-  }
-
-  const provider = selected.provider;
-  const model =
-    options.config.llm.model && options.config.llm.model !== "auto"
-      ? options.config.llm.model
-      : DEFAULT_MODELS[provider];
+  const resolved = resolveLlmProvider(
+    options.config.llm.provider,
+    options.config.llm.model,
+    env,
+  );
+  if (!resolved) return undefined;
 
   return {
-    provider,
-    model,
+    provider: resolved.definition.id,
+    model: resolved.model,
     async generate(system: string, prompt: string): Promise<string> {
-      return callProvider(provider, selected.key!, model, system, prompt, fetchImpl);
+      return callProvider(resolved, system, prompt, fetchImpl);
     },
   };
 }
@@ -327,44 +303,21 @@ function applyResult(table: TableDef, result: LlmResult): void {
 }
 
 async function callProvider(
-  provider: LlmClient["provider"],
-  apiKey: string,
-  model: string,
+  resolved: ResolvedLlmProvider,
   system: string,
   prompt: string,
   fetchImpl: typeof fetch,
 ): Promise<string> {
-  const signal = AbortSignal.timeout(45_000);
+  const { definition, key, baseUrl, model } = resolved;
+  const signal = AbortSignal.timeout(120_000);
 
-  if (provider === "openai") {
-    const response = await fetchImpl("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      signal,
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model,
-        temperature: 0,
-        response_format: { type: "json_object" },
-        messages: [
-          { role: "system", content: system },
-          { role: "user", content: prompt },
-        ],
-      }),
-    });
-    const body = await readJsonResponse(response, "OpenAI");
-    return body.choices?.[0]?.message?.content ?? "";
-  }
-
-  if (provider === "anthropic") {
+  if (definition.api === "anthropic") {
     const response = await fetchImpl("https://api.anthropic.com/v1/messages", {
       method: "POST",
       signal,
       headers: {
-        "x-api-key": apiKey,
-        "anthropic-version": "2023-06-01",
+        "x-api-key": key ?? "",
+        ...definition.headers,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
@@ -375,31 +328,75 @@ async function callProvider(
         messages: [{ role: "user", content: prompt }],
       }),
     });
-    const body = await readJsonResponse(response, "Anthropic");
+    const body = await readJsonResponse(response, definition.label);
     return body.content?.map((part: { text?: string }) => part.text ?? "").join("") ?? "";
   }
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const response = await fetchImpl(url, {
+  if (definition.api === "gemini") {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key ?? "")}`;
+    const response = await fetchImpl(url, {
+      method: "POST",
+      signal,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: system }] },
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0,
+          responseMimeType: "application/json",
+          maxOutputTokens: 2048,
+        },
+      }),
+    });
+    const body = await readJsonResponse(response, definition.label);
+    return (
+      body.candidates?.[0]?.content?.parts
+        ?.map((part: { text?: string }) => part.text ?? "")
+        .join("") ?? ""
+    );
+  }
+
+  if (!baseUrl) {
+    throw new Error(`${definition.label} requires a base URL.`);
+  }
+
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...definition.headers,
+  };
+  if (key) headers.Authorization = `Bearer ${key}`;
+
+  const requestBody: Record<string, unknown> = {
+    model,
+    temperature: 0,
+    response_format: { type: "json_object" },
+    messages: [
+      { role: "system", content: system },
+      { role: "user", content: prompt },
+    ],
+  };
+
+  let response = await fetchImpl(`${baseUrl}/chat/completions`, {
     method: "POST",
     signal,
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: system }] },
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
-      generationConfig: {
-        temperature: 0,
-        responseMimeType: "application/json",
-        maxOutputTokens: 2048,
-      },
-    }),
+    headers,
+    body: JSON.stringify(requestBody),
   });
-  const body = await readJsonResponse(response, "Gemini");
-  return (
-    body.candidates?.[0]?.content?.parts
-      ?.map((part: { text?: string }) => part.text ?? "")
-      .join("") ?? ""
-  );
+
+  // A few local/OpenAI-compatible servers reject response_format. Retry the
+  // same prompt without it; the system prompt already requires JSON.
+  if (response.status === 400) {
+    delete requestBody.response_format;
+    response = await fetchImpl(`${baseUrl}/chat/completions`, {
+      method: "POST",
+      signal,
+      headers,
+      body: JSON.stringify(requestBody),
+    });
+  }
+
+  const body = await readJsonResponse(response, definition.label);
+  return body.choices?.[0]?.message?.content ?? "";
 }
 
 async function readJsonResponse(response: Response, provider: string): Promise<any> {

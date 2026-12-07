@@ -97,6 +97,19 @@ describe("config", () => {
     expect(loaded.config.overrides.tables.users?.owner).toBe("@platform-team");
   });
 
+  it("accepts expanded and local LLM providers", async () => {
+    const rootDir = await makeTempDir();
+    directories.push(rootDir);
+    await writeFile(
+      join(rootDir, "aside.config.json"),
+      JSON.stringify({ llm: { provider: "ollama", model: "qwen2.5-coder:7b" } }),
+      "utf8",
+    );
+    const loaded = await loadConfig({ rootDir });
+    expect(loaded.config.llm.provider).toBe("ollama");
+    expect(loaded.config.llm.model).toBe("qwen2.5-coder:7b");
+  });
+
   it("reports invalid config values", async () => {
     const rootDir = await makeTempDir();
     directories.push(rootDir);

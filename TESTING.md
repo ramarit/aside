@@ -49,6 +49,7 @@ Equivalent Prisma, Drizzle, and Supabase fixtures are compared against the same 
 - `test/code-refs.test.ts` — application, GROQ, GraphQL, gitignore, migration skipping, caps
 - `test/git-owner.test.ts` — owner inference, GitHub noreply handling, non-git fallback
 - `test/llm.test.ts` — provider selection, cache hits, `--no-llm`, cache invalidation, zero-call reruns
+- `test/llm-providers.test.ts` — OpenRouter, OpenCode, Qwen, Kimi, Grok, Ollama, LM Studio, vLLM, and generic OpenAI-compatible routing
 - `test/contentful-live.test.ts` — mocked live Space API, drift against committed snapshot, opt-in logic
 - `test/dbt.test.ts` — lineage, PII propagation, downstream impact, manifest, `schema.yml` write-back, app+dbt linking
 - `test/snowflake.test.ts` — metadata-only query generation, usage/zombie ranking, drift, SDK adapter

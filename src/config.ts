@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { z } from "zod";
 import { PII_CATEGORIES, type PiiCategory, type SchemaSourceType } from "./ir/types.js";
+import { LLM_PROVIDER_IDS, type LlmProviderId } from "./llm/providers.js";
 import { pathExists, readJsonFile, writeFileAtomic } from "./util/fs.js";
 import { assertRealFileInside, resolveInside } from "./util/paths.js";
 import type { Logger } from "./util/logger.js";
@@ -9,7 +10,9 @@ import { silentLogger } from "./util/logger.js";
 export const CONFIG_SCHEMA_URL =
   "https://raw.githubusercontent.com/ramarit/aside/main/schema/config.v1.json";
 
-export type LlmProvider = "auto" | "gemini" | "anthropic" | "openai";
+export type LlmProvider = "auto" | LlmProviderId;
+
+const LLM_PROVIDER_VALUES = ["auto", ...LLM_PROVIDER_IDS] as const;
 
 export interface TableOverride {
   owner?: string;
@@ -88,7 +91,7 @@ const rawConfigSchema = z.object({
   llm: z
     .object({
       enabled: z.boolean().optional(),
-      provider: z.enum(["auto", "gemini", "anthropic", "openai"]).optional(),
+      provider: z.enum(LLM_PROVIDER_VALUES).optional(),
       model: z.string().min(1).optional(),
     })
     .optional(),
