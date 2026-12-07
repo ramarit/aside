@@ -15,7 +15,7 @@ Initial public release.
 - Canonical schema IR, `SCHEMA.md` renderer, and deterministic PR comments.
 - Code, GROQ, GraphQL, git ownership, PII, and dbt lineage enrichment.
 - Read-only Snowflake metadata connector.
-- Optional BYOK LLM descriptions with a content-hash cache.
+- Optional BYOK LLM descriptions across Gemini, Anthropic, OpenAI, OpenRouter, OpenCode, Qwen, Kimi, Grok, and local providers, with a content-hash cache.
 - Cross-repo impact traversal and MCP helper functions.
 - Composite GitHub Action with idempotent PR comments and optional guardrails.
 - Path containment and symlink hardening for repository-scoped reads and writes.
