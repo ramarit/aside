@@ -84,7 +84,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "5.1.2",
     "publint": "0.3.25",
     "tsup": "^9.0.0",
