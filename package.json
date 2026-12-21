@@ -76,7 +76,7 @@
     "@mrleebo/prisma-ast": "^0.16.0",
     "commander": "^15.1.0",
     "fast-glob": "^3.3.3",
-    "ignore": "^7.0.17",
+    "ignore": "^7.0.18",
     "pgsql-ast-parser": "^12.0.2",
     "picocolors": "^1.1.1",
     "ts-morph": "^28.0.0",
